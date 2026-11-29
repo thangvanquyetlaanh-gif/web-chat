@@ -1,0 +1,48 @@
+* { box-sizing: border-box; }
+body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: #e9ebee; margin: 0; height: 100dvh; display: flex; justify-content: center; }
+.container { width: 100%; max-width: 900px; background: white; display: flex; flex-direction: column; height: 100dvh; box-shadow: 0 2px 15px rgba(0,0,0,0.1); }
+.hidden { display: none !important; }
+
+/* Đăng nhập */
+#auth-box { padding: 30px 20px; width: 100%; max-width: 360px; margin: auto; text-align: center; }
+#auth-box a { color: #0084ff; text-decoration: none; }
+input[type="text"], input[type="password"] { width: 100%; padding: 12px; margin: 8px 0; border: 1px solid #ddd; border-radius: 8px; font-size: 16px; }
+button { padding: 10px 14px; background: #0084ff; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; }
+button:active { opacity: 0.8; }
+.btn-full { width: 100%; margin-top: 10px; padding: 12px; }
+.btn-danger { background: #dc3545; }
+.btn-warning { background: #ffc107; color: #000; }
+.btn-secondary { background: #6c757d; }
+
+/* Khung chính */
+#main-box { display: flex; flex-direction: column; height: 100%; }
+header { background: #0084ff; color: white; padding: 12px 15px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; font-size: 15px; }
+.header-actions { display: flex; gap: 6px; }
+
+/* Thanh chọn phòng */
+#room-bar { display: flex; gap: 8px; padding: 8px 12px; background: #f8f9fa; border-bottom: 1px solid #ddd; overflow-x: auto; flex-shrink: 0; }
+.room-chip { padding: 6px 12px; background: #e4e6eb; border-radius: 20px; font-size: 13px; cursor: pointer; white-space: nowrap; font-weight: 500; }
+.room-chip.active { background: #0084ff; color: white; }
+
+/* Khung chat */
+#chat-box { flex: 1; padding: 15px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; background: #fff; }
+.msg { background: #f0f0f0; padding: 10px 14px; border-radius: 16px; max-width: 78%; align-self: flex-start; word-wrap: break-word; font-size: 15px; }
+.msg.mine { background: #0084ff; color: white; align-self: flex-end; }
+.msg img { max-width: 100%; max-height: 240px; border-radius: 10px; display: block; margin-top: 6px; cursor: pointer; }
+.msg-sender { font-size: 11px; font-weight: bold; margin-bottom: 4px; opacity: 0.75; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.del-msg { color: #ff4d4f; background: white; padding: 1px 5px; border-radius: 4px; cursor: pointer; font-size: 10px; }
+
+/* Nhập liệu */
+#input-area { display: flex; padding: 8px 10px; border-top: 1px solid #ddd; gap: 8px; align-items: center; background: #fff; flex-shrink: 0; }
+#msg-input { flex: 1; margin: 0; padding: 10px 14px; border-radius: 20px; border: 1px solid #ccc; font-size: 16px; }
+.upload-btn { background: #e4e6eb; color: #333; padding: 10px 12px; border-radius: 50%; cursor: pointer; font-size: 18px; display: flex; align-items: center; justify-content: center; }
+#preview-bar { padding: 5px 15px; background: #f1f8ff; font-size: 12px; color: #0084ff; display: flex; justify-content: space-between; align-items: center; }
+.cancel-file { cursor: pointer; color: red; font-weight: bold; }
+
+/* Bảng Admin */
+#admin-panel { padding: 15px; background: #fff8e1; border-bottom: 2px solid #ffe082; max-height: 55vh; overflow-y: auto; flex-shrink: 0; }
+.admin-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; }
+.admin-header h4 { margin: 0; }
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; font-size: 13px; }
+th, td { border: 1px solid #ddd; padding: 8px; text-align: left; white-space: nowrap; }

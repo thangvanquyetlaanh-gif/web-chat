@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chat Online Pro</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="container">
+    <div id="auth-box">
+        <h2 id="auth-title">Đăng Nhập Hệ Thống</h2>
+        <input type="text" id="username" placeholder="Tên tài khoản (Nhập 'admin' để quản trị)">
+        <input type="password" id="password" placeholder="Mật khẩu">
+        <button onclick="handleAuth()" id="auth-btn" class="btn-full">Đăng Nhập</button>
+        <p><a href="#" onclick="toggleAuth()" id="toggle-link">Chưa có tài khoản? Đăng ký ngay</a></p>
+    </div>
+
+    <div id="main-box" class="hidden">
+        <header>
+            <div>👤 <strong id="current-user"></strong></div>
+            <div class="header-actions">
+                <button id="admin-toggle-btn" class="btn-warning hidden" onclick="toggleAdminPanel()">⚙️ Admin</button>
+                <button class="btn-danger" onclick="logout()">Thoát</button>
+            </div>
+        </header>
+
+        <div id="admin-panel" class="hidden">
+            <div class="admin-header">
+                <h4>Quản Lý Toàn Bộ Hệ Thống</h4>
+                <button class="btn-danger" onclick="clearAllImages()">🗑️ Xóa sạch kho ảnh</button>
+            </div>
+            <div class="table-wrapper">
+                <table>
+                    <thead><tr><th>ID</th><th>Tài khoản</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                    <tbody id="user-list"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <div id="room-bar"></div>
+        <div id="chat-box"></div>
+
+        <div id="preview-bar" class="hidden">
+            <span id="file-name"></span>
+            <span class="cancel-file" onclick="clearFile()">✕ Hủy</span>
+        </div>
+
+        <div id="input-area">
+            <label for="image-input" class="upload-btn" title="Gửi ảnh">📷</label>
+            <input type="file" id="image-input" accept="image/*" class="hidden" onchange="showFilePreview()">
+            <input type="text" id="msg-input" placeholder="Nhập tin nhắn..." onkeypress="if(event.key==='Enter') sendMessage()">
+            <button onclick="sendMessage()">Gửi</button>
+        </div>
+    </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="admin.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

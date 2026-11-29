@@ -3,12 +3,13 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Chat Online Pro</title>
+    <title>Mạng Xã Hội & Chat Pro</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
 
 <div class="container">
+    <!-- MÀN HÌNH ĐĂNG NHẬP -->
     <div id="auth-box">
         <h2 id="auth-title">Đăng Nhập Hệ Thống</h2>
         <input type="text" id="username" placeholder="Tên tài khoản (Nhập 'admin' để quản trị)">
@@ -17,15 +18,24 @@
         <p><a href="#" onclick="toggleAuth()" id="toggle-link">Chưa có tài khoản? Đăng ký ngay</a></p>
     </div>
 
+    <!-- MÀN HÌNH CHÍNH -->
     <div id="main-box" class="hidden">
         <header>
-            <div>👤 <strong id="current-user"></strong></div>
+            <div class="user-profile" onclick="document.getElementById('avatar-input').click()" title="Bấm để đổi ảnh đại diện">
+                <img id="my-avatar" src="" alt="Avatar">
+                <div>
+                    <strong id="current-user"></strong>
+                    <div class="sub-text">Đổi avatar 📷</div>
+                </div>
+                <input type="file" id="avatar-input" accept="image/*" class="hidden" onchange="uploadAvatar()">
+            </div>
             <div class="header-actions">
                 <button id="admin-toggle-btn" class="btn-warning hidden" onclick="toggleAdminPanel()">⚙️ Admin</button>
                 <button class="btn-danger" onclick="logout()">Thoát</button>
             </div>
         </header>
 
+        <!-- BẢNG QUẢN TRỊ ADMIN -->
         <div id="admin-panel" class="hidden">
             <div class="admin-header">
                 <h4>Quản Lý Toàn Bộ Hệ Thống</h4>
@@ -39,19 +49,42 @@
             </div>
         </div>
 
-        <div id="room-bar"></div>
-        <div id="chat-box"></div>
-
-        <div id="preview-bar" class="hidden">
-            <span id="file-name"></span>
-            <span class="cancel-file" onclick="clearFile()">✕ Hủy</span>
+        <!-- THANH CHUYỂN TAB: NHẮN TIN & BẢNG TIN -->
+        <div class="nav-tabs">
+            <button id="tab-chat-btn" class="tab-btn active" onclick="switchTab('chat')">💬 Nhắn Tin</button>
+            <button id="tab-feed-btn" class="tab-btn" onclick="switchTab('feed')">📰 Bảng Tin</button>
         </div>
 
-        <div id="input-area">
-            <label for="image-input" class="upload-btn" title="Gửi ảnh">📷</label>
-            <input type="file" id="image-input" accept="image/*" class="hidden" onchange="showFilePreview()">
-            <input type="text" id="msg-input" placeholder="Nhập tin nhắn..." onkeypress="if(event.key==='Enter') sendMessage()">
-            <button onclick="sendMessage()">Gửi</button>
+        <!-- KHU VỰC 1: NHẮN TIN -->
+        <div id="chat-section">
+            <div id="room-bar"></div>
+            <div id="chat-box"></div>
+
+            <div id="preview-bar" class="hidden">
+                <span id="file-name"></span>
+                <span class="cancel-file" onclick="clearFile()">✕ Hủy</span>
+            </div>
+
+            <div id="input-area">
+                <label for="image-input" class="upload-btn" title="Gửi ảnh">📷</label>
+                <input type="file" id="image-input" accept="image/*" class="hidden" onchange="showFilePreview()">
+                <input type="text" id="msg-input" placeholder="Nhập tin nhắn..." onkeypress="if(event.key==='Enter') sendMessage()">
+                <button onclick="sendMessage()">Gửi</button>
+            </div>
+        </div>
+
+        <!-- KHU VỰC 2: BẢNG TIN (NEWS FEED) -->
+        <div id="feed-section" class="hidden">
+            <div class="post-creator">
+                <textarea id="post-content" rows="2" placeholder="Bạn đang nghĩ gì? Chia sẻ lên bảng tin..."></textarea>
+                <div class="post-actions">
+                    <label for="post-image-input" class="btn-secondary post-img-label">📷 Thêm ảnh</label>
+                    <input type="file" id="post-image-input" accept="image/*" class="hidden" onchange="showPostFilePreview()">
+                    <span id="post-file-name" class="file-tag"></span>
+                    <button onclick="createPost()">Đăng bài</button>
+                </div>
+            </div>
+            <div id="feed-list"></div>
         </div>
     </div>
 </div>

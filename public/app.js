@@ -40,6 +40,7 @@ async function initApp() {
     document.getElementById('auth-box').classList.add('hidden');
     document.getElementById('main-box').classList.remove('hidden');
     document.getElementById('current-user').innerText = currentUser.username;
+    document.getElementById('my-avatar').src = currentUser.avatar;
 
     if (currentUser.role === 'admin') {
         document.getElementById('admin-toggle-btn').classList.remove('hidden');
@@ -47,6 +48,7 @@ async function initApp() {
 
     renderRoomBar(data.users);
     loadMessages('ALL');
+    loadPosts();
 
     socket = io();
     socket.on('new_message', (msg) => {
@@ -60,20 +62,52 @@ async function initApp() {
         }
     });
 
-    socket.on('delete_message', (id) => {
-        const el = document.getElementById(`msg-${id}`);
-        if (el) el.remove();
+    socket.on('new_post', (post) => renderPost(post, true));
+    socket.on('delete_message', (id) => document.getElementById(`msg-${id}`)?.remove());
+    socket.on('delete_post', (id) => document.getElementById(`post-${id}`)?.remove());
+    socket.on('reload_all', () => {
+        loadMessages(currentTarget);
+        loadPosts();
     });
-
-    socket.on('reload_chat', () => loadMessages(currentTarget));
 }
 
+// Chuyển Tab Chat / Bảng Tin
+function switchTab(tab) {
+    document.getElementById('tab-chat-btn').classList.toggle('active', tab === 'chat');
+    document.getElementById('tab-feed-btn').classList.toggle('active', tab === 'feed');
+    document.getElementById('chat-section').classList.toggle('hidden', tab !== 'chat');
+    document.getElementById('feed-section').classList.toggle('hidden', tab !== 'feed');
+    if (tab === 'feed') loadPosts();
+}
+
+// Đổi Ảnh Đại Diện
+async function uploadAvatar() {
+    const fileInput = document.getElementById('avatar-input');
+    if (!fileInput.files || fileInput.files.length === 0) return;
+
+    const formData = new FormData();
+    formData.append('avatar', fileInput.files[0]);
+
+    const res = await fetch('/api/avatar', { method: 'POST', body: formData });
+    const data = await res.json();
+    if (data.success) {
+        currentUser.avatar = data.avatar;
+        document.getElementById('my-avatar').src = data.avatar;
+        loadMessages(currentTarget);
+        loadPosts();
+    } else {
+        alert('Không thể đổi ảnh đại diện!');
+    }
+    fileInput.value = '';
+}
+
+// --- LOGIC CHAT ---
 function renderRoomBar(users) {
     const bar = document.getElementById('room-bar');
     let html = `<div class="room-chip active" onclick="switchRoom('ALL', this)">🌐 Phòng Chung</div>`;
     users.forEach(u => {
         if (u.username !== currentUser.username) {
-            html += `<div class="room-chip" onclick="switchRoom('${u.username}', this)">💬 ${u.username}</div>`;
+            html += `<div class="room-chip" onclick="switchRoom('${u.username}', this)"><img src="${u.avatar}"> ${u.username}</div>`;
         }
     });
     bar.innerHTML = html;
@@ -97,26 +131,30 @@ async function loadMessages(target) {
 function renderMessage(msg) {
     const chatBox = document.getElementById('chat-box');
     const isMine = msg.sender === currentUser.username;
-    const div = document.createElement('div');
-    div.className = `msg ${isMine ? 'mine' : ''}`;
-    div.id = `msg-${msg.id}`;
+    const row = document.createElement('div');
+    row.className = `msg-row ${isMine ? 'mine' : ''}`;
+    row.id = `msg-${msg.id}`;
 
     let adminDel = currentUser.role === 'admin' ? `<span class="del-msg" onclick="deleteMessage(${msg.id})">Xóa</span>` : '';
     let imgHtml = msg.image_url ? `<img src="${msg.image_url}" onclick="window.open(this.src)">` : '';
+    let avatarSrc = msg.avatar || 'https://flaticon.com';
 
-    div.innerHTML = `
-        <div class="msg-sender"><span>${msg.sender}</span> ${adminDel}</div>
-        <div>${msg.content || ''}</div>
-        ${imgHtml}
+    row.innerHTML = `
+        <img class="msg-avatar" src="${avatarSrc}">
+        <div class="msg">
+            <div class="msg-sender"><span>${msg.sender}</span> ${adminDel}</div>
+            <div>${msg.content || ''}</div>
+            ${imgHtml}
+        </div>
     `;
-    chatBox.appendChild(div);
+    chatBox.appendChild(row);
     chatBox.scrollTop = chatBox.scrollHeight;
 }
 
 function showFilePreview() {
     const fileInput = document.getElementById('image-input');
-    if (fileInput.files.length > 0) {
-        document.getElementById('file-name').innerText = '📎 Đã chọn: ' + fileInput.files.name;
+    if (fileInput.files && fileInput.files.length > 0) {
+        document.getElementById('file-name').innerText = '📎 Ảnh: ' + fileInput.files[0].name;
         document.getElementById('preview-bar').classList.remove('hidden');
     }
 }
@@ -132,11 +170,12 @@ async function sendMessage() {
     const content = input.value.trim();
     let imageUrl = null;
 
-    if (fileInput.files.length > 0) {
+    if (fileInput.files && fileInput.files.length > 0) {
         const formData = new FormData();
-        formData.append('image', fileInput.files);
+        formData.append('image', fileInput.files[0]); // Đã sửa lỗi files[0]
         const res = await fetch('/api/upload', { method: 'POST', body: formData });
         const data = await res.json();
+        if (data.error) return alert(data.error);
         imageUrl = data.imageUrl;
         clearFile();
     }
@@ -144,6 +183,78 @@ async function sendMessage() {
     if (!content && !imageUrl) return;
     socket.emit('send_message', { content, imageUrl, receiver: currentTarget });
     input.value = '';
+}
+
+// --- LOGIC BẢNG TIN (NEWS FEED) ---
+function showPostFilePreview() {
+    const fileInput = document.getElementById('post-image-input');
+    if (fileInput.files && fileInput.files.length > 0) {
+        document.getElementById('post-file-name').innerText = '📎 ' + fileInput.files[0].name;
+    }
+}
+
+async function createPost() {
+    const contentInput = document.getElementById('post-content');
+    const fileInput = document.getElementById('post-image-input');
+    const content = contentInput.value.trim();
+    let imageUrl = null;
+
+    if (fileInput.files && fileInput.files.length > 0) {
+        const formData = new FormData();
+        formData.append('image', fileInput.files[0]);
+        const res = await fetch('/api/upload', { method: 'POST', body: formData });
+        const data = await res.json();
+        if (data.error) return alert(data.error);
+        imageUrl = data.imageUrl;
+        fileInput.value = '';
+        document.getElementById('post-file-name').innerText = '';
+    }
+
+    if (!content && !imageUrl) return alert('Hãy viết nội dung hoặc chọn ảnh để đăng!');
+
+    await fetch('/api/posts', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ content, imageUrl })
+    });
+    contentInput.value = '';
+}
+
+async function loadPosts() {
+    const res = await fetch('/api/posts');
+    const posts = await res.json();
+    const list = document.getElementById('feed-list');
+    list.innerHTML = '';
+    posts.forEach(p => renderPost(p, false));
+}
+
+function renderPost(post, prepend = false) {
+    const list = document.getElementById('feed-list');
+    const div = document.createElement('div');
+    div.className = 'post-card';
+    div.id = `post-${post.id}`;
+
+    let adminDel = currentUser.role === 'admin' ? `<button class="btn-danger" style="padding:4px 8px; font-size:12px;" onclick="deletePost(${post.id})">Xóa bài</button>` : '';
+    let imgHtml = post.image_url ? `<img class="post-img" src="${post.image_url}" onclick="window.open(this.src)">` : '';
+    let avatarSrc = post.avatar || 'https://flaticon.com';
+    let timeStr = new Date(post.timestamp).toLocaleString('vi-VN');
+
+    div.innerHTML = `
+        <div class="post-header">
+            <div class="post-author">
+                <img src="${avatarSrc}">
+                <div>
+                    <strong>${post.username}</strong>
+                    <div class="post-time">${timeStr}</div>
+                </div>
+            </div>
+            ${adminDel}
+        </div>
+        <div class="post-body">${post.content || ''}</div>
+        ${imgHtml}
+    `;
+    if (prepend) list.prepend(div);
+    else list.appendChild(div);
 }
 
 async function logout() {

@@ -43,7 +43,7 @@ async function resetPass(userId, username) {
 }
 
 async function clearAllImages() {
-    if (confirm('CẢNH BÁO: Toàn bộ ảnh đã gửi trên hệ thống sẽ bị xóa vĩnh viễn! Tiếp tục?')) {
+    if (confirm('CẢNH BÁO: Toàn bộ ảnh đã gửi trên Chat và Bảng tin sẽ bị xóa vĩnh viễn! Tiếp tục?')) {
         await fetch('/api/admin/clear-images', { method: 'DELETE' });
         alert('Đã dọn sạch toàn bộ ảnh!');
     }
@@ -52,5 +52,11 @@ async function clearAllImages() {
 async function deleteMessage(id) {
     if (confirm('Xóa tin nhắn này?')) {
         await fetch(`/api/admin/message/${id}`, { method: 'DELETE' });
+    }
+}
+
+async function deletePost(id) {
+    if (confirm('Admin: Xóa bài đăng này khỏi Bảng tin?')) {
+        await fetch(`/api/admin/post/${id}`, { method: 'DELETE' });
     }
 }

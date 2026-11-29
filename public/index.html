@@ -7,27 +7,25 @@
     <link rel="stylesheet" href="style.css">
 </head>
 <body>
-
 <div class="container">
-    <!-- MÀN HÌNH ĐĂNG NHẬP -->
     <div id="auth-box">
         <h2 id="auth-title">Đăng Nhập Hệ Thống</h2>
-        <input type="text" id="username" placeholder="Tên tài khoản (Nhập 'admin' để quản trị)">
+        <input type="text" id="username" placeholder="Tên đăng nhập (Nhập 'admin' để quản trị)">
         <input type="password" id="password" placeholder="Mật khẩu">
+        <div id="register-extra" class="hidden">
+            <input type="text" id="reg-fullname" placeholder="Họ và tên hiển thị">
+            <input type="text" id="reg-phone" placeholder="Số điện thoại">
+            <input type="date" id="reg-birthday">
+        </div>
         <button onclick="handleAuth()" id="auth-btn" class="btn-full">Đăng Nhập</button>
         <p><a href="#" onclick="toggleAuth()" id="toggle-link">Chưa có tài khoản? Đăng ký ngay</a></p>
     </div>
 
-    <!-- MÀN HÌNH CHÍNH -->
     <div id="main-box" class="hidden">
         <header>
-            <div class="user-profile" onclick="document.getElementById('avatar-input').click()" title="Bấm để đổi ảnh đại diện">
-                <img id="my-avatar" src="" alt="Avatar">
-                <div>
-                    <strong id="current-user"></strong>
-                    <div class="sub-text">Đổi avatar 📷</div>
-                </div>
-                <input type="file" id="avatar-input" accept="image/*" class="hidden" onchange="uploadAvatar()">
+            <div class="user-profile" onclick="switchTab('profile')">
+                <img id="my-avatar" src="">
+                <div><strong id="current-user"></strong><div class="sub-text">Hồ sơ của tôi ✏️</div></div>
             </div>
             <div class="header-actions">
                 <button id="admin-toggle-btn" class="btn-warning hidden" onclick="toggleAdminPanel()">⚙️ Admin</button>
@@ -35,48 +33,40 @@
             </div>
         </header>
 
-        <!-- BẢNG QUẢN TRỊ ADMIN -->
         <div id="admin-panel" class="hidden">
             <div class="admin-header">
-                <h4>Quản Lý Toàn Bộ Hệ Thống</h4>
+                <h4>Quản Lý Hệ Thống</h4>
                 <button class="btn-danger" onclick="clearAllImages()">🗑️ Xóa sạch kho ảnh</button>
             </div>
             <div class="table-wrapper">
                 <table>
-                    <thead><tr><th>ID</th><th>Tài khoản</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                    <thead><tr><th>ID</th><th>Tài khoản</th><th>Họ tên</th><th>SĐT</th><th>Ngày sinh</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                     <tbody id="user-list"></tbody>
                 </table>
             </div>
         </div>
 
-        <!-- THANH CHUYỂN TAB: NHẮN TIN & BẢNG TIN -->
         <div class="nav-tabs">
             <button id="tab-chat-btn" class="tab-btn active" onclick="switchTab('chat')">💬 Nhắn Tin</button>
             <button id="tab-feed-btn" class="tab-btn" onclick="switchTab('feed')">📰 Bảng Tin</button>
+            <button id="tab-profile-btn" class="tab-btn" onclick="switchTab('profile')">👤 Cá Nhân</button>
         </div>
 
-        <!-- KHU VỰC 1: NHẮN TIN -->
         <div id="chat-section">
             <div id="room-bar"></div>
             <div id="chat-box"></div>
-
-            <div id="preview-bar" class="hidden">
-                <span id="file-name"></span>
-                <span class="cancel-file" onclick="clearFile()">✕ Hủy</span>
-            </div>
-
+            <div id="preview-bar" class="hidden"><span id="file-name"></span><span class="cancel-file" onclick="clearFile()">✕ Hủy</span></div>
             <div id="input-area">
-                <label for="image-input" class="upload-btn" title="Gửi ảnh">📷</label>
+                <label for="image-input" class="upload-btn">📷</label>
                 <input type="file" id="image-input" accept="image/*" class="hidden" onchange="showFilePreview()">
                 <input type="text" id="msg-input" placeholder="Nhập tin nhắn..." onkeypress="if(event.key==='Enter') sendMessage()">
                 <button onclick="sendMessage()">Gửi</button>
             </div>
         </div>
 
-        <!-- KHU VỰC 2: BẢNG TIN (NEWS FEED) -->
         <div id="feed-section" class="hidden">
             <div class="post-creator">
-                <textarea id="post-content" rows="2" placeholder="Bạn đang nghĩ gì? Chia sẻ lên bảng tin..."></textarea>
+                <textarea id="post-content" rows="2" placeholder="Bạn đang nghĩ gì?"></textarea>
                 <div class="post-actions">
                     <label for="post-image-input" class="btn-secondary post-img-label">📷 Thêm ảnh</label>
                     <input type="file" id="post-image-input" accept="image/*" class="hidden" onchange="showPostFilePreview()">
@@ -86,11 +76,43 @@
             </div>
             <div id="feed-list"></div>
         </div>
+
+        <div id="profile-section" class="hidden">
+            <div class="profile-card">
+                <div class="profile-avatar-box">
+                    <img id="edit-avatar-preview" src="">
+                    <label for="avatar-input" class="btn-secondary" style="padding:6px 12px; border-radius:6px; cursor:pointer;">📷 Đổi ảnh đại diện</label>
+                    <input type="file" id="avatar-input" accept="image/*" class="hidden" onchange="uploadAvatar()">
+                </div>
+                <label>Họ tên:</label><input type="text" id="edit-fullname">
+                <label>Số điện thoại:</label><input type="text" id="edit-phone">
+                <label>Ngày sinh:</label><input type="date" id="edit-birthday">
+                <label>Tiểu sử:</label><textarea id="edit-bio" rows="2"></textarea>
+                <button onclick="saveProfile()" class="btn-full">💾 Lưu Thông Tin</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div id="user-modal" class="modal hidden" onclick="if(event.target===this) closeUserModal()">
+    <div class="modal-content">
+        <span class="modal-close" onclick="closeUserModal()">✕</span>
+        <img id="modal-avatar" src="" onclick="window.open(this.src)">
+        <h3 id="modal-fullname" style="margin:8px 0 2px;"></h3>
+        <div id="modal-username" style="color:#666; font-size:13px; margin-bottom:12px;"></div>
+        <div class="modal-info-list">
+            <div>📞 <strong>SĐT:</strong> <span id="modal-phone"></span></div>
+            <div>🎂 <strong>Ngày sinh:</strong> <span id="modal-birthday"></span></div>
+            <div>📝 <strong>Giới thiệu:</strong> <span id="modal-bio"></span></div>
+        </div>
+        <button id="modal-chat-btn" class="btn-full" style="margin-top:15px;">💬 Nhắn tin riêng</button>
     </div>
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="admin.js"></script>
-<script src="app.js"></script>
+<script src="chat.js"></script>
+<script src="feed.js"></script>
+<script src="auth.js"></script>
 </body>
 </html>

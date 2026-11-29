@@ -18,8 +18,10 @@ async function handleAuth() {
     const payload = { username, password };
     if (!isLogin) {
         payload.fullname = document.getElementById('reg-fullname').value.trim();
+        payload.gender = document.getElementById('reg-gender').value;
         payload.phone = document.getElementById('reg-phone').value.trim();
         payload.birthday = document.getElementById('reg-birthday').value;
+        payload.hide_birthday = document.getElementById('reg-hide-bday').checked;
     }
 
     const res = await fetch(isLogin ? '/api/login' : '/api/register', {
@@ -44,9 +46,17 @@ async function initApp() {
     document.getElementById('my-avatar').src = currentUser.avatar;
     document.getElementById('edit-avatar-preview').src = currentUser.avatar;
     document.getElementById('edit-fullname').value = currentUser.fullname || '';
+    document.getElementById('edit-gender').value = currentUser.gender || 'Khác';
     document.getElementById('edit-phone').value = currentUser.phone || '';
     document.getElementById('edit-birthday').value = currentUser.birthday || '';
+    document.getElementById('edit-hide-bday').checked = !!currentUser.hide_birthday;
     document.getElementById('edit-bio').value = currentUser.bio || '';
+
+    const pRes = await fetch(`/api/profile/${currentUser.username}`);
+    if (pRes.ok) {
+        const pData = await pRes.json();
+        document.getElementById('my-badge').innerText = pData.badge;
+    }
 
     if (currentUser.role === 'admin') document.getElementById('admin-toggle-btn').classList.remove('hidden');
 
@@ -76,19 +86,21 @@ function switchTab(tab) {
 
 async function saveProfile() {
     const fullname = document.getElementById('edit-fullname').value.trim();
+    const gender = document.getElementById('edit-gender').value;
     const phone = document.getElementById('edit-phone').value.trim();
     const birthday = document.getElementById('edit-birthday').value;
+    const hide_birthday = document.getElementById('edit-hide-bday').checked;
     const bio = document.getElementById('edit-bio').value.trim();
-    await fetch('/api/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fullname, phone, birthday, bio }) });
+    await fetch('/api/profile', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ fullname, gender, phone, birthday, hide_birthday, bio }) });
     document.getElementById('current-user').innerText = fullname || currentUser.username;
     alert('Đã lưu thông tin cá nhân!');
 }
 
 async function uploadAvatar() {
     const fileInput = document.getElementById('avatar-input');
-    if (!fileInput.files || !fileInput.files.length) return;
+    if (!fileInput.files || !fileInput.files[0]) return;
     const formData = new FormData();
-    formData.append('avatar', fileInput.files);
+    formData.append('avatar', fileInput.files[0]);
     const res = await fetch('/api/avatar', { method: 'POST', body: formData });
     const data = await res.json();
     if (data.success) {
@@ -96,7 +108,7 @@ async function uploadAvatar() {
         document.getElementById('my-avatar').src = data.avatar;
         document.getElementById('edit-avatar-preview').src = data.avatar;
         alert('Đã đổi ảnh đại diện!');
-    }
+    } else alert(data.error || 'Lỗi tải ảnh');
     fileInput.value = '';
 }
 
@@ -106,9 +118,11 @@ async function viewUserProfile(username) {
     const u = await res.json();
     document.getElementById('modal-avatar').src = u.avatar;
     document.getElementById('modal-fullname').innerText = u.fullname || u.username;
+    document.getElementById('modal-badge').innerText = u.badge;
     document.getElementById('modal-username').innerText = `@${u.username}`;
+    document.getElementById('modal-gender').innerText = u.gender || 'Khác';
     document.getElementById('modal-phone').innerText = u.phone || 'Chưa cập nhật';
-    document.getElementById('modal-birthday').innerText = u.birthday || 'Chưa cập nhật';
+    document.getElementById('modal-birthday').innerText = u.birthday;
     document.getElementById('modal-bio').innerText = u.bio || 'Chưa có giới thiệu';
 
     const chatBtn = document.getElementById('modal-chat-btn');

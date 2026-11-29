@@ -4,7 +4,8 @@ body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-
 .hidden { display: none !important; }
 #auth-box { padding: 25px 20px; width: 100%; max-width: 380px; margin: auto; text-align: center; overflow-y: auto; }
 #auth-box a { color: #0084ff; text-decoration: none; }
-input[type="text"], input[type="password"], input[type="date"], textarea { width: 100%; padding: 10px 12px; margin: 6px 0; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; font-family: inherit; }
+input[type="text"], input[type="password"], input[type="date"], select, textarea { width: 100%; padding: 10px 12px; margin: 6px 0; border: 1px solid #ddd; border-radius: 8px; font-size: 15px; font-family: inherit; background: #fff; }
+.checkbox-row { display: flex; align-items: center; gap: 8px; font-size: 14px; margin: 8px 0; cursor: pointer; text-align: left; }
 button { padding: 9px 14px; background: #0084ff; color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; font-size: 14px; }
 .btn-full { width: 100%; margin-top: 10px; padding: 12px; }
 .btn-danger { background: #dc3545; }
@@ -13,8 +14,8 @@ button { padding: 9px 14px; background: #0084ff; color: white; border: none; bor
 #main-box { display: flex; flex-direction: column; height: 100%; }
 header { background: #0084ff; color: white; padding: 10px 15px; display: flex; justify-content: space-between; align-items: center; flex-shrink: 0; }
 .user-profile { display: flex; align-items: center; gap: 10px; cursor: pointer; }
-.user-profile img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; border: 2px solid white; background: #fff; }
-.sub-text { font-size: 11px; opacity: 0.85; }
+.user-profile img { width: 42px; height: 42px; border-radius: 50%; object-fit: cover; border: 2px solid white; background: #fff; }
+.sub-text { font-size: 11px; background: rgba(0,0,0,0.2); padding: 2px 8px; border-radius: 10px; display: inline-block; margin-top: 2px; }
 .header-actions { display: flex; gap: 6px; }
 .nav-tabs { display: flex; background: #f0f2f5; border-bottom: 1px solid #ddd; flex-shrink: 0; }
 .tab-btn { flex: 1; background: transparent; color: #555; border-radius: 0; padding: 11px 5px; font-size: 14px; border-bottom: 3px solid transparent; }
@@ -31,7 +32,8 @@ header { background: #0084ff; color: white; padding: 10px 15px; display: flex; j
 .msg { background: #f0f0f0; padding: 10px 14px; border-radius: 16px; word-wrap: break-word; font-size: 15px; }
 .msg-row.mine .msg { background: #0084ff; color: white; }
 .msg img { max-width: 100%; max-height: 240px; border-radius: 10px; display: block; margin-top: 6px; cursor: pointer; }
-.msg-sender { font-size: 11px; font-weight: bold; margin-bottom: 4px; opacity: 0.8; display: flex; justify-content: space-between; gap: 8px; cursor: pointer; }
+.msg-sender { font-size: 11px; font-weight: bold; margin-bottom: 4px; opacity: 0.9; display: flex; justify-content: space-between; gap: 8px; cursor: pointer; }
+.admin-tag { background: #ffd700; color: #000; padding: 1px 5px; border-radius: 4px; font-size: 10px; }
 .del-msg { color: #ff4d4f; background: white; padding: 1px 5px; border-radius: 4px; cursor: pointer; font-size: 10px; }
 #input-area { display: flex; padding: 8px 10px; border-top: 1px solid #ddd; gap: 8px; align-items: center; background: #fff; flex-shrink: 0; }
 #msg-input { flex: 1; margin: 0; padding: 10px 14px; border-radius: 20px; border: 1px solid #ccc; font-size: 16px; }
@@ -47,6 +49,7 @@ header { background: #0084ff; color: white; padding: 10px 15px; display: flex; j
 .post-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
 .post-author { display: flex; align-items: center; gap: 10px; cursor: pointer; }
 .post-author img { width: 38px; height: 38px; border-radius: 50%; object-fit: cover; }
+.badge-pill { font-size: 11px; background: #fff3cd; color: #856404; padding: 2px 8px; border-radius: 10px; font-weight: bold; display: inline-block; }
 .post-time { font-size: 11px; color: #65676b; }
 .shared-badge { font-size: 12px; color: #0084ff; background: #e7f3ff; padding: 4px 8px; border-radius: 6px; margin-bottom: 8px; display: inline-block; }
 .post-body { font-size: 15px; line-height: 1.4; white-space: pre-wrap; }

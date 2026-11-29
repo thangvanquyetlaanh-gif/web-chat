@@ -17,7 +17,7 @@ const storage = multer.diskStorage({
     destination: './uploads/',
     filename: (req, file, cb) => cb(null, Date.now() + '-' + Math.round(Math.random() * 1E5) + path.extname(file.originalname))
 });
-const upload = multer({ storage, limits: { fileSize: 10 * 1024 * 1024 } });
+const upload = multer({ storage, limits: { fileSize: 15 * 1024 * 1024 } });
 
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
@@ -29,10 +29,10 @@ app.use(sessionMiddleware);
 io.engine.use(sessionMiddleware);
 
 const DEFAULT_AVATAR = 'https://flaticon.com';
-const db = new sqlite3.Database('./social_v3.db');
+const db = new sqlite3.Database('./social_v4.db');
 
 db.serialize(() => {
-    db.run(`CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, password TEXT, role TEXT DEFAULT 'user', avatar TEXT DEFAULT '${DEFAULT_AVATAR}', fullname TEXT DEFAULT '', phone TEXT DEFAULT '', birthday TEXT DEFAULT '', bio TEXT DEFAULT '', is_banned INTEGER DEFAULT 0)`);
+    db.run(`CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, password TEXT, role TEXT DEFAULT 'user', avatar TEXT DEFAULT '${DEFAULT_AVATAR}', fullname TEXT DEFAULT '', gender TEXT DEFAULT 'Khác', phone TEXT DEFAULT '', birthday TEXT DEFAULT '', hide_birthday INTEGER DEFAULT 0, bio TEXT DEFAULT '', is_banned INTEGER DEFAULT 0)`);
     db.run(`CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT, receiver TEXT DEFAULT 'ALL', content TEXT, image_url TEXT, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)`);
     db.run(`CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, content TEXT, image_url TEXT, shared_from TEXT DEFAULT NULL, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)`);
     db.run(`CREATE TABLE IF NOT EXISTS post_likes (post_id INTEGER, username TEXT, PRIMARY KEY (post_id, username))`);
@@ -40,12 +40,12 @@ db.serialize(() => {
 });
 
 app.post('/api/register', async (req, res) => {
-    const { username, password, fullname, phone, birthday } = req.body;
+    const { username, password, fullname, gender, phone, birthday, hide_birthday } = req.body;
     const hashed = await bcrypt.hash(password, 10);
     const role = username.toLowerCase() === 'admin' ? 'admin' : 'user';
-    db.run(`INSERT INTO users (username, password, role, avatar, fullname, phone, birthday) VALUES (?, ?, ?, ?, ?, ?, ?)`,
-        [username, hashed, role, DEFAULT_AVATAR, fullname || username, phone || '', birthday || ''], function(err) {
-            if (err) return res.status(400).json({ error: 'Tài khoản đã tồn tại!' });
+    db.run(`INSERT INTO users (username, password, role, avatar, fullname, gender, phone, birthday, hide_birthday) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        [username, hashed, role, DEFAULT_AVATAR, fullname || username, gender || 'Khác', phone || '', birthday || '', hide_birthday ? 1 : 0], function(err) {
+            if (err) return res.status(400).json({ error: 'Tên tài khoản đã tồn tại!' });
             res.json({ success: true });
         });
 });
@@ -65,7 +65,7 @@ app.post('/api/logout', (req, res) => { req.session.destroy(); res.json({ succes
 app.get('/api/init', (req, res) => {
     if (!req.session.user) return res.status(401).json({ error: 'Chưa đăng nhập' });
     db.all(`SELECT username, role, avatar, fullname FROM users WHERE is_banned = 0`, [], (err, users) => {
-        db.get(`SELECT id, username, role, avatar, fullname, phone, birthday, bio FROM users WHERE username = ?`, [req.session.user.username], (err, me) => {
+        db.get(`SELECT id, username, role, avatar, fullname, gender, phone, birthday, hide_birthday, bio FROM users WHERE username = ?`, [req.session.user.username], (err, me) => {
             if (me) req.session.user = me;
             res.json({ user: req.session.user, users });
         });
@@ -73,7 +73,8 @@ app.get('/api/init', (req, res) => {
 });
 
 app.post('/api/upload', upload.single('image'), (req, res) => {
-    if (!req.session.user || !req.file) return res.status(400).json({ error: 'Lỗi tải ảnh' });
+    if (!req.session.user) return res.status(401).json({ error: 'Chưa đăng nhập' });
+    if (!req.file) return res.status(400).json({ error: 'Không nhận được file ảnh' });
     res.json({ imageUrl: `/uploads/${req.file.filename}` });
 });
 
@@ -96,12 +97,13 @@ io.on('connection', (socket) => {
 
     socket.on('send_message', (data) => {
         const receiver = data.receiver || 'ALL';
-        db.get(`SELECT avatar FROM users WHERE username = ?`, [user.username], (err, row) => {
+        db.get(`SELECT avatar, role FROM users WHERE username = ?`, [user.username], (err, row) => {
             const avatar = row ? row.avatar : DEFAULT_AVATAR;
+            const role = row ? row.role : 'user';
             db.run(`INSERT INTO messages (sender, receiver, content, image_url) VALUES (?, ?, ?, ?)`,
                 [user.username, receiver, data.content, data.imageUrl || null], function(err) {
                     if (!err) {
-                        const msgObj = { id: this.lastID, sender: user.username, avatar, receiver, content: data.content, image_url: data.imageUrl || null };
+                        const msgObj = { id: this.lastID, sender: user.username, role, avatar, receiver, content: data.content, image_url: data.imageUrl || null };
                         if (receiver === 'ALL') io.emit('new_message', msgObj);
                         else {
                             socket.emit('new_message', msgObj);

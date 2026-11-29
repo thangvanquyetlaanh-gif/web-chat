@@ -1,7 +1,7 @@
 function showPostFilePreview() {
     const fileInput = document.getElementById('post-image-input');
-    if (fileInput.files && fileInput.files.length > 0) {
-        document.getElementById('post-file-name').innerText = '📎 ' + fileInput.files.name;
+    if (fileInput.files && fileInput.files[0]) {
+        document.getElementById('post-file-name').innerText = '📎 ' + fileInput.files[0].name;
     }
 }
 
@@ -11,9 +11,9 @@ async function createPost() {
     const content = contentInput.value.trim();
     let imageUrl = null;
 
-    if (fileInput.files && fileInput.files.length > 0) {
+    if (fileInput.files && fileInput.files[0]) {
         const formData = new FormData();
-        formData.append('image', fileInput.files);
+        formData.append('image', fileInput.files[0]);
         const res = await fetch('/api/upload', { method: 'POST', body: formData });
         const data = await res.json();
         if (data.error) return alert(data.error);
@@ -62,7 +62,7 @@ async function loadPosts() {
             <div class="comment-item">
                 <img src="${c.avatar || avatarSrc}" onclick="viewUserProfile('${c.username}')">
                 <div class="comment-bubble">
-                    <strong style="cursor:pointer;" onclick="viewUserProfile('${c.username}')">${c.username}</strong>: ${c.content}
+                    <strong style="cursor:pointer;" onclick="viewUserProfile('${c.username}')">${c.username} ${c.role === 'admin' ? '👑' : ''}</strong>: ${c.content}
                     ${currentUser.role === 'admin' ? `<span style="color:red; cursor:pointer; font-size:11px; margin-left:6px;" onclick="deleteComment(${c.id})">[Xóa]</span>` : ''}
                 </div>
             </div>
@@ -73,7 +73,10 @@ async function loadPosts() {
             <div class="post-header">
                 <div class="post-author" onclick="viewUserProfile('${post.username}')">
                     <img src="${avatarSrc}">
-                    <div><strong>${post.fullname || post.username}</strong><div class="post-time">${new Date(post.timestamp).toLocaleString('vi-VN')}</div></div>
+                    <div>
+                        <strong>${post.fullname || post.username}</strong> <span class="badge-pill">${post.badge}</span>
+                        <div class="post-time">${new Date(post.timestamp).toLocaleString('vi-VN')}</div>
+                    </div>
                 </div>
                 ${adminDel}
             </div>

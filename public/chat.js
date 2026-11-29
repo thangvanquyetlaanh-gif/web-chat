@@ -33,6 +33,7 @@ function renderMessage(msg) {
     row.className = `msg-row ${isMine ? 'mine' : ''}`;
     row.id = `msg-${msg.id}`;
 
+    let adminTag = msg.role === 'admin' ? `<span class="admin-tag">👑 Admin Tối Thượng</span>` : '';
     let adminDel = currentUser.role === 'admin' ? `<span class="del-msg" onclick="deleteMessage(${msg.id})">Xóa</span>` : '';
     let imgHtml = msg.image_url ? `<img src="${msg.image_url}" onclick="window.open(this.src)">` : '';
     let avatarSrc = msg.avatar || 'https://flaticon.com';
@@ -40,7 +41,7 @@ function renderMessage(msg) {
     row.innerHTML = `
         <img class="msg-avatar" src="${avatarSrc}" onclick="viewUserProfile('${msg.sender}')">
         <div class="msg">
-            <div class="msg-sender"><span onclick="viewUserProfile('${msg.sender}')">${msg.sender}</span> ${adminDel}</div>
+            <div class="msg-sender"><span onclick="viewUserProfile('${msg.sender}')">${msg.sender} ${adminTag}</span> ${adminDel}</div>
             <div>${msg.content || ''}</div>
             ${imgHtml}
         </div>
@@ -51,8 +52,8 @@ function renderMessage(msg) {
 
 function showFilePreview() {
     const fileInput = document.getElementById('image-input');
-    if (fileInput.files && fileInput.files.length > 0) {
-        document.getElementById('file-name').innerText = '📎 Ảnh: ' + fileInput.files.name;
+    if (fileInput.files && fileInput.files[0]) {
+        document.getElementById('file-name').innerText = '📎 Ảnh: ' + fileInput.files[0].name;
         document.getElementById('preview-bar').classList.remove('hidden');
     }
 }
@@ -68,9 +69,9 @@ async function sendMessage() {
     const content = input.value.trim();
     let imageUrl = null;
 
-    if (fileInput.files && fileInput.files.length > 0) {
+    if (fileInput.files && fileInput.files[0]) {
         const formData = new FormData();
-        formData.append('image', fileInput.files);
+        formData.append('image', fileInput.files[0]);
         const res = await fetch('/api/upload', { method: 'POST', body: formData });
         const data = await res.json();
         if (data.error) return alert(data.error);

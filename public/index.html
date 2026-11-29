@@ -14,8 +14,14 @@
         <input type="password" id="password" placeholder="Mật khẩu">
         <div id="register-extra" class="hidden">
             <input type="text" id="reg-fullname" placeholder="Họ và tên hiển thị">
+            <select id="reg-gender">
+                <option value="Nam">Giới tính: Nam</option>
+                <option value="Nữ">Giới tính: Nữ</option>
+                <option value="Khác">Giới tính: Khác</option>
+            </select>
             <input type="text" id="reg-phone" placeholder="Số điện thoại">
             <input type="date" id="reg-birthday">
+            <label class="checkbox-row"><input type="checkbox" id="reg-hide-bday"> Ẩn ngày sinh với người khác</label>
         </div>
         <button onclick="handleAuth()" id="auth-btn" class="btn-full">Đăng Nhập</button>
         <p><a href="#" onclick="toggleAuth()" id="toggle-link">Chưa có tài khoản? Đăng ký ngay</a></p>
@@ -25,7 +31,7 @@
         <header>
             <div class="user-profile" onclick="switchTab('profile')">
                 <img id="my-avatar" src="">
-                <div><strong id="current-user"></strong><div class="sub-text">Hồ sơ của tôi ✏️</div></div>
+                <div><strong id="current-user"></strong><div id="my-badge" class="sub-text"></div></div>
             </div>
             <div class="header-actions">
                 <button id="admin-toggle-btn" class="btn-warning hidden" onclick="toggleAdminPanel()">⚙️ Admin</button>
@@ -35,12 +41,12 @@
 
         <div id="admin-panel" class="hidden">
             <div class="admin-header">
-                <h4>Quản Lý Hệ Thống</h4>
+                <h4>👑 Bảng Quyền Lực Admin Tối Thượng</h4>
                 <button class="btn-danger" onclick="clearAllImages()">🗑️ Xóa sạch kho ảnh</button>
             </div>
             <div class="table-wrapper">
                 <table>
-                    <thead><tr><th>ID</th><th>Tài khoản</th><th>Họ tên</th><th>SĐT</th><th>Ngày sinh</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                    <thead><tr><th>ID</th><th>Tài khoản</th><th>Họ tên</th><th>Giới tính</th><th>SĐT</th><th>Ngày sinh</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
                     <tbody id="user-list"></tbody>
                 </table>
             </div>
@@ -85,8 +91,11 @@
                     <input type="file" id="avatar-input" accept="image/*" class="hidden" onchange="uploadAvatar()">
                 </div>
                 <label>Họ tên:</label><input type="text" id="edit-fullname">
+                <label>Giới tính:</label>
+                <select id="edit-gender"><option value="Nam">Nam</option><option value="Nữ">Nữ</option><option value="Khác">Khác</option></select>
                 <label>Số điện thoại:</label><input type="text" id="edit-phone">
                 <label>Ngày sinh:</label><input type="date" id="edit-birthday">
+                <label class="checkbox-row"><input type="checkbox" id="edit-hide-bday"> Ẩn ngày sinh với người khác</label>
                 <label>Tiểu sử:</label><textarea id="edit-bio" rows="2"></textarea>
                 <button onclick="saveProfile()" class="btn-full">💾 Lưu Thông Tin</button>
             </div>
@@ -99,8 +108,10 @@
         <span class="modal-close" onclick="closeUserModal()">✕</span>
         <img id="modal-avatar" src="" onclick="window.open(this.src)">
         <h3 id="modal-fullname" style="margin:8px 0 2px;"></h3>
-        <div id="modal-username" style="color:#666; font-size:13px; margin-bottom:12px;"></div>
+        <div id="modal-badge" class="badge-pill"></div>
+        <div id="modal-username" style="color:#666; font-size:13px; margin:6px 0 12px;"></div>
         <div class="modal-info-list">
+            <div>⚧️ <strong>Giới tính:</strong> <span id="modal-gender"></span></div>
             <div>📞 <strong>SĐT:</strong> <span id="modal-phone"></span></div>
             <div>🎂 <strong>Ngày sinh:</strong> <span id="modal-birthday"></span></div>
             <div>📝 <strong>Giới thiệu:</strong> <span id="modal-bio"></span></div>

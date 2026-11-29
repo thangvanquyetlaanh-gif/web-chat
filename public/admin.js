@@ -12,14 +12,15 @@ async function loadUsers() {
             <td>${u.id}</td>
             <td><strong>${u.username}</strong></td>
             <td>${u.fullname || '-'}</td>
+            <td>${u.gender || '-'}</td>
             <td>${u.phone || '-'}</td>
-            <td>${u.birthday || '-'}</td>
+            <td>${u.birthday || '-'} ${u.hide_birthday ? '(Đang ẩn)' : ''}</td>
             <td>${u.is_banned ? '🔴 Khóa' : '🟢 Mở'}</td>
             <td>
                 ${u.role !== 'admin' ? `
                     <button class="${u.is_banned ? '' : 'btn-danger'}" onclick="toggleBan(${u.id}, ${u.is_banned ? 0 : 1})">${u.is_banned ? 'Mở khóa' : 'Khóa'}</button>
                     <button class="btn-secondary" onclick="resetPass(${u.id}, '${u.username}')">Đổi MK</button>
-                ` : 'Admin'}
+                ` : '👑 Admin Tối Thượng'}
             </td>
         </tr>
     `).join('');

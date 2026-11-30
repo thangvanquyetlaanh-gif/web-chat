@@ -49,11 +49,10 @@ function renderMessage(msg) {
     chatBox.appendChild(row);
     chatBox.scrollTop = chatBox.scrollHeight;
 }
-
 function showFilePreview() {
-    const fileInput = document.getElementById('image-input');
-    if (fileInput.files && fileInput.files) {
-        document.getElementById('file-name').innerText = '📎 Ảnh: ' + fileInput.files.name;
+    const file = document.getElementById('image-input').files.item(0);
+    if (file) {
+        document.getElementById('file-name').innerText = '📎 Ảnh: ' + file.name;
         document.getElementById('preview-bar').classList.remove('hidden');
     }
 }
@@ -63,12 +62,13 @@ function clearFile() { document.getElementById('image-input').value = ''; docume
 async function sendMessage() {
     const input = document.getElementById('msg-input');
     const fileInput = document.getElementById('image-input');
+    const file = fileInput.files.item(0);
     const content = input.value.trim();
     let imageUrl = null;
 
-    if (fileInput.files && fileInput.files) {
+    if (file) {
         const formData = new FormData();
-        formData.append('image', fileInput.files);
+        formData.append('image', file);
         const res = await fetch('/api/upload', { method: 'POST', body: formData });
         const data = await res.json();
         if (data.error) return alert(data.error);
@@ -79,3 +79,4 @@ async function sendMessage() {
     socket.emit('send_message', { content, imageUrl, receiver: currentTarget });
     input.value = '';
 }
+

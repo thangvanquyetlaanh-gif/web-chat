@@ -1,7 +1,7 @@
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
-mongodb+srv://admin:chimcanhcut123@admin.qilql4o.mongodb.net/chimcanhcut?retryWrites=true&w=majority
+const MONGO_URI = 'mongodb+srv://admin:chimcanhcut123@admin.qilql4o.mongodb.net/chimcanhcut?retryWrites=true&w=majority';
 const DEFAULT_AVATAR = 'https://flaticon.com';
 
 const userSchema = new mongoose.Schema({
@@ -48,9 +48,12 @@ const Message = mongoose.model('Message', messageSchema);
 const Post = mongoose.model('Post', postSchema);
 
 async function connectDB() {
-const MONGO_URI = process.env.MONGO_URI || 'mongodb+srv://admin:chimcanhcut123@admin.qilql4o.mongodb.net/chimcanhcut?retryWrites=true&w=majority';
     await mongoose.connect(MONGO_URI);
     console.log('✅ Đã kết nối MongoDB Atlas thành công!');
+    await User.updateMany(
+        { avatar: { $in: ['', null, 'https://flaticon.com'] } },
+        { avatar: DEFAULT_AVATAR }
+    );
     const adminExists = await User.findOne({ username: 'admin' });
     if (!adminExists) {
         const hashedPassword = await bcrypt.hash('123456', 10);

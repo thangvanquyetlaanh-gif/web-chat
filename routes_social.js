@@ -82,6 +82,21 @@ module.exports = function(app, db, io, bcrypt, fs, path) {
         if (!req.session.user || !req.body.content) return res.status(400).json({ error: 'Lỗi' });
         db.run(`INSERT INTO post_comments (post_id, username, content) VALUES (?, ?, ?)`, [req.params.id, req.session.user.username, req.body.content], () => { io.emit('reload_feed'); res.json({ success: true }); });
     });
+    // API Tự đổi mật khẩu cá nhân (Dùng cho cả Admin và Thành viên)
+    app.post('/api/change-password', async (req, res) => {
+        if (!req.session.user) return res.status(401).json({ error: 'Chưa đăng nhập' });
+        const { oldPassword, newPassword } = req.body;
+        if (!oldPassword || !newPassword) return res.status(400).json({ error: 'Nhập đủ mật khẩu cũ và mới!' });
+        db.get(`SELECT password FROM users WHERE id = ?`, [req.session.user.id], async (err, user) => {
+            if (!user || !(await bcrypt.compare(oldPassword, user.password))) {
+                return res.status(400).json({ error: 'Mật khẩu hiện tại không đúng!' });
+            }
+            const hashed = await bcrypt.hash(newPassword, 10);
+            db.run(`UPDATE users SET password = ? WHERE id = ?`, [hashed, req.session.user.id], () => {
+                res.json({ success: true });
+            });
+        });
+    });
 
     const isAdmin = (req, res, next) => (req.session.user && req.session.user.role === 'admin') ? next() : res.status(403).json({ error: 'Cấm' });
     app.get('/api/admin/users', isAdmin, (req, res) => db.all(`SELECT id, username, fullname, gender, phone, birthday, hide_birthday, role, COALESCE(game_points, 0) as game_points, is_banned, ban_reason, ban_until FROM users`, [], (e, u) => res.json(u)));

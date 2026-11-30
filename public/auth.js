@@ -138,3 +138,18 @@ async function viewUserProfile(username) {
 function closeUserModal() { document.getElementById('user-modal').classList.add('hidden'); }
 async function logout() { await fetch('/api/logout', { method: 'POST' }); location.reload(); }
 initApp();
+async function changeMyPassword() {
+    const oldPassword = document.getElementById('old-pass').value.trim();
+    const newPassword = document.getElementById('new-pass').value.trim();
+    if (!oldPassword || !newPassword) return alert('Vui lòng nhập đầy đủ mật khẩu cũ và mới!');
+    const res = await fetch('/api/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ oldPassword, newPassword })
+    });
+    const data = await res.json();
+    if (data.error) return alert(data.error);
+    alert('Đổi mật khẩu thành công!');
+    document.getElementById('old-pass').value = '';
+    document.getElementById('new-pass').value = '';
+}

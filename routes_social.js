@@ -43,6 +43,7 @@ module.exports = function(app, { User, Message, Post, DEFAULT_AVATAR }, io, bcry
         await u.save();
         res.json({ success: true });
     });
+
     app.get('/api/messages/:target', async (req, res) => {
         if (!req.session.user) return res.status(401).json({ error: 'Chưa đăng nhập' });
         const me = req.session.user.username, target = req.params.target;

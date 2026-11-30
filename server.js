@@ -29,10 +29,10 @@ app.use(sessionMiddleware);
 io.engine.use(sessionMiddleware);
 
 const DEFAULT_AVATAR = 'https://flaticon.com';
-const db = new sqlite3.Database('./social_v4.db');
+const db = new sqlite3.Database('./social_v5.db');
 
 db.serialize(() => {
-    db.run(`CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, password TEXT, role TEXT DEFAULT 'user', avatar TEXT DEFAULT '${DEFAULT_AVATAR}', fullname TEXT DEFAULT '', gender TEXT DEFAULT 'Khác', phone TEXT DEFAULT '', birthday TEXT DEFAULT '', hide_birthday INTEGER DEFAULT 0, bio TEXT DEFAULT '', is_banned INTEGER DEFAULT 0)`);
+    db.run(`CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, password TEXT, role TEXT DEFAULT 'user', avatar TEXT DEFAULT '${DEFAULT_AVATAR}', fullname TEXT DEFAULT '', gender TEXT DEFAULT 'Khác', phone TEXT DEFAULT '', birthday TEXT DEFAULT '', hide_birthday INTEGER DEFAULT 0, bio TEXT DEFAULT '', is_banned INTEGER DEFAULT 0, ban_reason TEXT DEFAULT '', ban_until INTEGER DEFAULT 0)`);
     db.run(`CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT, receiver TEXT DEFAULT 'ALL', content TEXT, image_url TEXT, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)`);
     db.run(`CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, content TEXT, image_url TEXT, shared_from TEXT DEFAULT NULL, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)`);
     db.run(`CREATE TABLE IF NOT EXISTS post_likes (post_id INTEGER, username TEXT, PRIMARY KEY (post_id, username))`);
@@ -54,7 +54,15 @@ app.post('/api/login', (req, res) => {
     const { username, password } = req.body;
     db.get(`SELECT * FROM users WHERE username = ?`, [username], async (err, user) => {
         if (!user || !(await bcrypt.compare(password, user.password))) return res.status(400).json({ error: 'Sai tài khoản hoặc mật khẩu!' });
-        if (user.is_banned) return res.status(403).json({ error: 'Tài khoản đã bị khóa!' });
+        
+        if (user.is_banned) {
+            if (user.ban_until > 0 && Date.now() > user.ban_until) {
+                db.run(`UPDATE users SET is_banned = 0, ban_reason = '', ban_until = 0 WHERE id = ?`, [user.id]);
+            } else {
+                const timeText = user.ban_until > 0 ? `đến ${new Date(user.ban_until).toLocaleString('vi-VN')}` : 'Vĩnh viễn';
+                return res.status(403).json({ error: `🚫 TÀI KHOẢN BỊ KHÓA!\n• Lý do: ${user.ban_reason || 'Vi phạm quy định'}\n• Thời hạn: ${timeText}` });
+            }
+        }
         req.session.user = { id: user.id, username: user.username, role: user.role, avatar: user.avatar };
         res.json({ success: true, user: req.session.user });
     });
@@ -65,16 +73,16 @@ app.post('/api/logout', (req, res) => { req.session.destroy(); res.json({ succes
 app.get('/api/init', (req, res) => {
     if (!req.session.user) return res.status(401).json({ error: 'Chưa đăng nhập' });
     db.all(`SELECT username, role, avatar, fullname FROM users WHERE is_banned = 0`, [], (err, users) => {
-        db.get(`SELECT id, username, role, avatar, fullname, gender, phone, birthday, hide_birthday, bio FROM users WHERE username = ?`, [req.session.user.username], (err, me) => {
-            if (me) req.session.user = me;
+        db.get(`SELECT id, username, role, avatar, fullname, gender, phone, birthday, hide_birthday, bio, is_banned FROM users WHERE username = ?`, [req.session.user.username], (err, me) => {
+            if (!me || me.is_banned) { req.session.destroy(); return res.status(403).json({ error: 'Tài khoản bị khóa hoặc đã xóa' }); }
+            req.session.user = me;
             res.json({ user: req.session.user, users });
         });
     });
 });
 
 app.post('/api/upload', upload.single('image'), (req, res) => {
-    if (!req.session.user) return res.status(401).json({ error: 'Chưa đăng nhập' });
-    if (!req.file) return res.status(400).json({ error: 'Không nhận được file ảnh' });
+    if (!req.session.user || !req.file) return res.status(400).json({ error: 'Lỗi tải ảnh' });
     res.json({ imageUrl: `/uploads/${req.file.filename}` });
 });
 
@@ -90,6 +98,8 @@ app.post('/api/avatar', upload.single('avatar'), (req, res) => {
 require('./routes_social')(app, db, io, bcrypt, fs, path);
 
 const userSockets = new Map();
+app.set('userSockets', userSockets);
+
 io.on('connection', (socket) => {
     const user = socket.request.session.user;
     if (!user) return;

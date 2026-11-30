@@ -16,12 +16,7 @@ module.exports = function(app, db, io, bcrypt, fs, path) {
                 [u.username, u.username, u.username], (err, row) => {
                     const isSelfOrAdmin = viewer.role === 'admin' || viewer.username === u.username;
                     const displayBirthday = (u.hide_birthday && !isSelfOrAdmin) ? '🔒 Đã ẩn với mọi người' : (u.birthday || 'Chưa cập nhật');
-                    res.json({
-                        ...u,
-                        birthday: displayBirthday,
-                        badge: getHotBadge(u.role, row ? row.pts : 0),
-                        points: row ? row.pts : 0
-                    });
+                    res.json({ ...u, birthday: displayBirthday, badge: getHotBadge(u.role, row ? row.pts : 0) });
                 });
         });
     });
@@ -50,16 +45,8 @@ module.exports = function(app, db, io, bcrypt, fs, path) {
             db.all(`SELECT * FROM post_likes`, [], (err, likes) => {
                 db.all(`SELECT c.*, u.avatar, u.role FROM post_comments c LEFT JOIN users u ON c.username = u.username ORDER BY c.id ASC`, [], (err, cmts) => {
                     res.json(posts.map(p => {
-                        const userPosts = posts.filter(x => x.username === p.username).length;
-                        const userLikes = likes.filter(l => posts.some(x => x.id === l.post_id && x.username === p.username)).length;
-                        const userCmts = cmts.filter(c => c.username === p.username).length;
-                        return {
-                            ...p,
-                            badge: getHotBadge(p.role, userPosts * 2 + userLikes + userCmts),
-                            likeCount: likes.filter(l => l.post_id === p.id).length,
-                            isLiked: likes.some(l => l.post_id === p.id && l.username === me),
-                            comments: cmts.filter(c => c.post_id === p.id)
-                        };
+                        const pts = posts.filter(x => x.username === p.username).length * 2 + likes.filter(l => posts.some(x => x.id === l.post_id && x.username === p.username)).length + cmts.filter(c => c.username === p.username).length;
+                        return { ...p, badge: getHotBadge(p.role, pts), likeCount: likes.filter(l => l.post_id === p.id).length, isLiked: likes.some(l => l.post_id === p.id && l.username === me), comments: cmts.filter(c => c.post_id === p.id) };
                     }));
                 });
             });
@@ -69,10 +56,7 @@ module.exports = function(app, db, io, bcrypt, fs, path) {
     app.post('/api/posts', (req, res) => {
         if (!req.session.user) return res.status(401).json({ error: 'Chưa đăng nhập' });
         db.run(`INSERT INTO posts (username, content, image_url, shared_from) VALUES (?, ?, ?, ?)`,
-            [req.session.user.username, req.body.content, req.body.imageUrl || null, req.body.sharedFrom || null], () => {
-                io.emit('reload_feed');
-                res.json({ success: true });
-            });
+            [req.session.user.username, req.body.content, req.body.imageUrl || null, req.body.sharedFrom || null], () => { io.emit('reload_feed'); res.json({ success: true }); });
     });
 
     app.post('/api/posts/:id/like', (req, res) => {
@@ -86,19 +70,48 @@ module.exports = function(app, db, io, bcrypt, fs, path) {
 
     app.post('/api/posts/:id/comment', (req, res) => {
         if (!req.session.user || !req.body.content) return res.status(400).json({ error: 'Lỗi' });
-        db.run(`INSERT INTO post_comments (post_id, username, content) VALUES (?, ?, ?)`, [req.params.id, req.session.user.username, req.body.content], () => {
-            io.emit('reload_feed');
+        db.run(`INSERT INTO post_comments (post_id, username, content) VALUES (?, ?, ?)`, [req.params.id, req.session.user.username, req.body.content], () => { io.emit('reload_feed'); res.json({ success: true }); });
+    });
+
+    // --- KHU VỰC QUẢN TRỊ ADMIN ---
+    const isAdmin = (req, res, next) => (req.session.user && req.session.user.role === 'admin') ? next() : res.status(403).json({ error: 'Cấm' });
+    
+    app.get('/api/admin/users', isAdmin, (req, res) => db.all(`SELECT id, username, fullname, gender, phone, birthday, hide_birthday, role, is_banned, ban_reason, ban_until FROM users`, [], (e, u) => res.json(u)));
+    
+    app.post('/api/admin/ban', isAdmin, (req, res) => {
+        const { userId, banStatus, reason, hours } = req.body;
+        const banUntil = (banStatus && Number(hours) > 0) ? (Date.now() + Number(hours) * 3600000) : 0;
+        db.get(`SELECT username FROM users WHERE id = ?`, [userId], (err, u) => {
+            db.run(`UPDATE users SET is_banned = ?, ban_reason = ?, ban_until = ? WHERE id = ?`, [banStatus, reason || '', banUntil, userId], () => {
+                if (banStatus && u) {
+                    const targetSocket = app.get('userSockets').get(u.username);
+                    const timeStr = banUntil > 0 ? `đến ${new Date(banUntil).toLocaleString('vi-VN')}` : 'Vĩnh viễn';
+                    if (targetSocket) io.to(targetSocket).emit('force_logout', `🚫 Tài khoản của bạn vừa bị Admin khóa!\n• Lý do: ${reason || 'Vi phạm quy định'}\n• Thời hạn: ${timeStr}`);
+                }
+                res.json({ success: true });
+            });
+        });
+    });
+
+    app.delete('/api/admin/user/:id', isAdmin, (req, res) => {
+        db.get(`SELECT username FROM users WHERE id = ?`, [req.params.id], (err, u) => {
+            if (!u || u.role === 'admin') return res.status(400).json({ error: 'Không thể xóa Admin' });
+            db.run(`DELETE FROM users WHERE id = ?`, [req.params.id]);
+            db.run(`DELETE FROM messages WHERE sender = ? OR receiver = ?`, [u.username, u.username]);
+            db.run(`DELETE FROM posts WHERE username = ?`, [u.username]);
+            db.run(`DELETE FROM post_comments WHERE username = ?`, [u.username]);
+            const targetSocket = app.get('userSockets').get(u.username);
+            if (targetSocket) io.to(targetSocket).emit('force_logout', '🚫 Tài khoản của bạn đã bị Admin xóa vĩnh viễn khỏi hệ thống!');
+            io.emit('reload_all');
             res.json({ success: true });
         });
     });
 
-    const isAdmin = (req, res, next) => (req.session.user && req.session.user.role === 'admin') ? next() : res.status(403).json({ error: 'Cấm' });
-    app.get('/api/admin/users', isAdmin, (req, res) => db.all(`SELECT id, username, fullname, gender, phone, birthday, hide_birthday, role, is_banned FROM users`, [], (e, u) => res.json(u)));
-    app.post('/api/admin/ban', isAdmin, (req, res) => db.run(`UPDATE users SET is_banned = ? WHERE id = ?`, [req.body.banStatus, req.body.userId], () => res.json({ success: true })));
     app.post('/api/admin/reset-password', isAdmin, async (req, res) => {
         const hashed = await bcrypt.hash(req.body.newPassword, 10);
         db.run(`UPDATE users SET password = ? WHERE id = ?`, [hashed, req.body.userId], () => res.json({ success: true }));
     });
+
     app.delete('/api/admin/clear-images', isAdmin, (req, res) => {
         fs.readdir('./uploads', (err, files) => {
             if (!err) for (const f of files) fs.unlinkSync(path.join('./uploads', f));
@@ -106,6 +119,7 @@ module.exports = function(app, db, io, bcrypt, fs, path) {
             db.run(`UPDATE posts SET image_url = NULL`, [], () => { io.emit('reload_all'); res.json({ success: true }); });
         });
     });
+
     app.delete('/api/admin/message/:id', isAdmin, (req, res) => db.run(`DELETE FROM messages WHERE id = ?`, [req.params.id], () => { io.emit('delete_message', req.params.id); res.json({ success: true }); }));
     app.delete('/api/admin/post/:id', isAdmin, (req, res) => db.run(`DELETE FROM posts WHERE id = ?`, [req.params.id], () => { io.emit('reload_feed'); res.json({ success: true }); }));
     app.delete('/api/admin/comment/:id', isAdmin, (req, res) => db.run(`DELETE FROM post_comments WHERE id = ?`, [req.params.id], () => { io.emit('reload_feed'); res.json({ success: true }); }));

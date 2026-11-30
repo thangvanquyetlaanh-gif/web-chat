@@ -71,6 +71,10 @@ async function initApp() {
         if (isPublic || isPrivate) renderMessage(msg);
         else if (msg.receiver === currentUser.username) alert(`Tin nhắn riêng mới từ ${msg.sender}!`);
     });
+    socket.on('force_logout', (reason) => {
+        alert(reason);
+        location.reload();
+    });
     socket.on('delete_message', (id) => document.getElementById(`msg-${id}`)?.remove());
     socket.on('reload_feed', () => loadPosts());
     socket.on('reload_all', () => { loadMessages(currentTarget); loadPosts(); });

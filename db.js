@@ -50,7 +50,7 @@ const Post = mongoose.model('Post', postSchema);
 async function connectDB() {
     await mongoose.connect(MONGO_URI);
     console.log('✅ Đã kết nối MongoDB Atlas thành công!');
-    await User.updateMany({ avatar: { $not: /^\/uploads\// } }, { avatar: DEFAULT_AVATAR });
+    await User.updateMany({ avatar: { $not: /^data:image/ } }, { avatar: DEFAULT_AVATAR });
     const adminExists = await User.findOne({ username: 'admin' });
     if (!adminExists) {
         const hashedPassword = await bcrypt.hash('123456', 10);

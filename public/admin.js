@@ -15,7 +15,7 @@ async function loadUsers() {
         }
         return `
         <tr>
-            <td>${u.id}</td>
+            <td>${u.stt}</td>
             <td><strong>${u.username}</strong></td>
             <td>${u.fullname || '-'}</td>
             <td>${u.gender || '-'}</td>
@@ -24,9 +24,9 @@ async function loadUsers() {
             <td>${banInfo}</td>
             <td>
                 ${u.role !== 'admin' ? `
-                    <button class="${u.is_banned ? '' : 'btn-warning'}" onclick="toggleBan(${u.id}, ${u.is_banned ? 0 : 1})">${u.is_banned ? 'Mở khóa' : 'Khóa'}</button>
-                    <button class="btn-secondary" onclick="resetPass(${u.id}, '${u.username}')">Đổi MK</button>
-                    <button class="btn-danger" onclick="deleteUser(${u.id}, '${u.username}')">Xóa TK</button>
+                    <button class="${u.is_banned ? '' : 'btn-warning'}" onclick="toggleBan('${u.id}', ${u.is_banned ? 0 : 1})">${u.is_banned ? 'Mở khóa' : 'Khóa'}</button>
+                    <button class="btn-secondary" onclick="resetPass('${u.id}', '${u.username}')">Đổi MK</button>
+                    <button class="btn-danger" onclick="deleteUser('${u.id}', '${u.username}')">Xóa TK</button>
                 ` : '👑 Admin Tối Thượng'}
             </td>
         </tr>`;
@@ -41,16 +41,12 @@ async function toggleBan(userId, banStatus) {
         hours = prompt('Nhập số giờ khóa (Nhập 0 để khóa vĩnh viễn):', '24');
         if (hours === null) return;
     }
-    await fetch('/api/admin/ban', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId, banStatus, reason, hours })
-    });
+    await fetch('/api/admin/ban', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ userId, banStatus, reason, hours }) });
     loadUsers();
 }
 
 async function deleteUser(userId, username) {
-    if (!confirm(`CẢNH BÁO: Xóa vĩnh viễn tài khoản "${username}" và toàn bộ bài viết/tin nhắn của họ?`)) return;
+    if (!confirm(`Xóa vĩnh viễn tài khoản "${username}"?`)) return;
     await fetch(`/api/admin/user/${userId}`, { method: 'DELETE' });
     loadUsers();
 }

@@ -30,6 +30,11 @@ io.engine.use(sessionMiddleware);
 
 connectDB().catch(err => console.error('Lỗi MongoDB:', err));
 
+app.get('/default-avatar.svg', (req, res) => {
+    res.type('image/svg+xml');
+    res.send(`<svg xmlns="http://w3.org" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#e0f2fe"/><ellipse cx="50" cy="58" rx="26" ry="32" fill="#1e293b"/><ellipse cx="50" cy="62" rx="18" ry="24" fill="#ffffff"/><circle cx="50" cy="32" r="18" fill="#1e293b"/><circle cx="44" cy="29" r="3" fill="#ffffff"/><circle cx="56" cy="29" r="3" fill="#ffffff"/><polygon points="45,35 55,35 50,42" fill="#f59e0b"/><ellipse cx="38" cy="88" rx="8" ry="4" fill="#f59e0b"/><ellipse cx="62" cy="88" rx="8" ry="4" fill="#f59e0b"/></svg>`);
+});
+
 app.post('/api/register', async (req, res) => {
     try {
         const { username, password, fullname, gender, phone, birthday, hide_birthday } = req.body;
@@ -59,6 +64,7 @@ app.post('/api/login', async (req, res) => {
     req.session.user = { id: user._id.toString(), username: user.username, role: user.role, avatar: user.avatar };
     res.json({ success: true, user: req.session.user });
 });
+
 app.post('/api/logout', (req, res) => { req.session.destroy(); res.json({ success: true }); });
 
 app.get('/api/init', async (req, res) => {

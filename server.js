@@ -4,24 +4,22 @@ const { Server } = require('socket.io');
 const multer = require('multer');
 const bcrypt = require('bcryptjs');
 const session = require('express-session');
-const path = require('path');
-const fs = require('fs');
 const { connectDB, User, Message, Post, DEFAULT_AVATAR } = require('./db');
 
 const app = express();
 const server = http.createServer(app);
 const io = new Server(server);
 
-if (!fs.existsSync('./uploads')) fs.mkdirSync('./uploads');
-const storage = multer.diskStorage({
-    destination: './uploads/',
-    filename: (req, file, cb) => cb(null, Date.now() + '-' + Math.round(Math.random() * 1E5) + path.extname(file.originalname))
-});
-const upload = multer({ storage, limits: { fileSize: 15 * 1024 * 1024 } });
+// Lưu ảnh vào bộ nhớ RAM để chuyển thẳng vào MongoDB (vĩnh viễn không mất ảnh)
+const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
 
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
-app.use('/uploads', express.static('uploads'));
+app.get('/default-avatar.svg', (req, res) => {
+    res.setHeader('Content-Type', 'image/svg+xml');
+    res.send('<svg xmlns="http://w3.org" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#e0f2fe"/><ellipse cx="50" cy="58" rx="26" ry="32" fill="#1e293b"/><ellipse cx="50" cy="62" rx="18" ry="24" fill="#ffffff"/><circle cx="50" cy="32" r="18" fill="#1e293b"/><circle cx="44" cy="29" r="3" fill="#ffffff"/><circle cx="56" cy="29" r="3" fill="#ffffff"/><polygon points="45,35 55,35 50,42" fill="#f59e0b"/><ellipse cx="38" cy="88" rx="8" ry="4" fill="#f59e0b"/><ellipse cx="62" cy="88" rx="8" ry="4" fill="#f59e0b"/></svg>');
+});
+
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
 app.use(express.static('public'));
 
 const sessionMiddleware = session({ secret: 'bi-mat-admin-999', resave: false, saveUninitialized: false });
@@ -29,11 +27,6 @@ app.use(sessionMiddleware);
 io.engine.use(sessionMiddleware);
 
 connectDB().catch(err => console.error('Lỗi MongoDB:', err));
-
-app.get('/default-avatar.svg', (req, res) => {
-    res.type('image/svg+xml');
-    res.send(`<svg xmlns="http://w3.org" viewBox="0 0 100 100"><circle cx="50" cy="50" r="50" fill="#e0f2fe"/><ellipse cx="50" cy="58" rx="26" ry="32" fill="#1e293b"/><ellipse cx="50" cy="62" rx="18" ry="24" fill="#ffffff"/><circle cx="50" cy="32" r="18" fill="#1e293b"/><circle cx="44" cy="29" r="3" fill="#ffffff"/><circle cx="56" cy="29" r="3" fill="#ffffff"/><polygon points="45,35 55,35 50,42" fill="#f59e0b"/><ellipse cx="38" cy="88" rx="8" ry="4" fill="#f59e0b"/><ellipse cx="62" cy="88" rx="8" ry="4" fill="#f59e0b"/></svg>`);
-});
 
 app.post('/api/register', async (req, res) => {
     try {
@@ -78,19 +71,20 @@ app.get('/api/init', async (req, res) => {
 });
 
 app.post('/api/upload', upload.single('image'), (req, res) => {
-    if (!req.session.user || !req.file) return res.status(400).json({ error: 'Lỗi tải ảnh' });
-    res.json({ imageUrl: `/uploads/${req.file.filename}` });
+    if (!req.session.user || !req.file) return res.status(400).json({ error: 'Không nhận được file ảnh (Tối đa 5MB)' });
+    const base64Img = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
+    res.json({ imageUrl: base64Img });
 });
 
 app.post('/api/avatar', upload.single('avatar'), async (req, res) => {
-    if (!req.session.user || !req.file) return res.status(400).json({ error: 'Lỗi tải avatar' });
-    const avatarUrl = `/uploads/${req.file.filename}`;
+    if (!req.session.user || !req.file) return res.status(400).json({ error: 'Lỗi tải avatar (Tối đa 5MB)' });
+    const avatarUrl = `data:${req.file.mimetype};base64,${req.file.buffer.toString('base64')}`;
     await User.updateOne({ username: req.session.user.username }, { avatar: avatarUrl });
     req.session.user.avatar = avatarUrl;
     res.json({ success: true, avatar: avatarUrl });
 });
 
-require('./routes_social')(app, { User, Message, Post, DEFAULT_AVATAR }, io, bcrypt, fs, path);
+require('./routes_social')(app, { User, Message, Post, DEFAULT_AVATAR }, io, bcrypt);
 
 const userSockets = new Map();
 app.set('userSockets', userSockets);

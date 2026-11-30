@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Chim Cánh Cụt Online</title>
+    <link rel="stylesheet" href="style.css?v=4">
+</head>
+<body>
+<div class="container">
+    <div id="auth-box">
+        <div class="brand-header">
+            <div class="penguin-logo">🐧</div>
+            <h1 class="brand-title">Chim Cánh Cụt Online</h1>
+            <p class="brand-sub">Kết nối bạn bè • Giải trí • Đua top VIP</p>
+        </div>
+        <h3 id="auth-title" style="margin: 10px 0;">Đăng Nhập</h3>
+        <input type="text" id="username" placeholder="Tên đăng nhập">
+        <input type="password" id="password" placeholder="Mật khẩu">
+        <div id="register-extra" class="hidden">
+            <input type="text" id="reg-fullname" placeholder="Họ và tên hiển thị">
+            <select id="reg-gender"><option value="Nam">Giới tính: Nam</option><option value="Nữ">Giới tính: Nữ</option><option value="Khác">Giới tính: Khác</option></select>
+            <input type="text" id="reg-phone" placeholder="Số điện thoại">
+            <input type="date" id="reg-birthday">
+            <label class="checkbox-row"><input type="checkbox" id="reg-hide-bday"> Ẩn ngày sinh với người khác</label>
+        </div>
+        <button onclick="handleAuth()" id="auth-btn" class="btn-full">Đăng Nhập</button>
+        <p><a href="#" onclick="toggleAuth()" id="toggle-link">Chưa có tài khoản? Đăng ký ngay</a></p>
+    </div>
+
+    <div id="main-box" class="hidden">
+        <header>
+            <div class="user-profile" onclick="switchTab('profile')">
+                <img id="my-avatar" src="">
+                <div><strong id="current-user"></strong><div id="my-badge" class="sub-text"></div></div>
+            </div>
+            <div class="header-actions">
+                <button id="admin-toggle-btn" class="btn-warning hidden" onclick="toggleAdminPanel()">⚙️ Admin</button>
+                <button class="btn-danger" onclick="logout()">Thoát</button>
+            </div>
+        </header>
+
+        <div id="admin-panel" class="hidden">
+            <div class="admin-header"><h4>👑 Bảng Quyền Lực Admin Tối Thượng</h4><button class="btn-danger" onclick="clearAllImages()">🗑️ Xóa sạch kho ảnh</button></div>
+            <div class="table-wrapper"><table><thead><tr><th>ID</th><th>Tài khoản</th><th>Họ tên</th><th>Giới tính</th><th>SĐT</th><th>Ngày sinh</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="user-list"></tbody></table></div>
+        </div>
+
+        <div class="nav-tabs">
+            <button id="tab-chat-btn" class="tab-btn active" onclick="switchTab('chat')">💬 Chat</button>
+            <button id="tab-feed-btn" class="tab-btn" onclick="switchTab('feed')">📰 Bảng Tin</button>
+            <button id="tab-game-btn" class="tab-btn" onclick="switchTab('game')">🎮 Trò Chơi</button>
+            <button id="tab-profile-btn" class="tab-btn" onclick="switchTab('profile')">👤 Cá Nhân</button>
+        </div>
+        <div id="chat-section">
+            <div id="room-bar"></div>
+            <div id="chat-box"></div>
+            <div id="preview-bar" class="hidden"><span id="file-name"></span><span class="cancel-file" onclick="clearFile()">✕ Hủy</span></div>
+            <div id="input-area">
+                <label for="image-input" class="upload-btn">📷</label>
+                <input type="file" id="image-input" accept="image/*" class="hidden" onchange="showFilePreview()">
+                <input type="text" id="msg-input" placeholder="Nhập tin nhắn..." onkeypress="if(event.key==='Enter') sendMessage()">
+                <button onclick="sendMessage()">Gửi</button>
+            </div>
+        </div>
+
+        <div id="feed-section" class="hidden">
+            <div class="post-creator">
+                <textarea id="post-content" rows="2" placeholder="Bạn đang nghĩ gì?"></textarea>
+                <div class="post-actions">
+                    <label for="post-image-input" class="btn-secondary post-img-label">📷 Thêm ảnh</label>
+                    <input type="file" id="post-image-input" accept="image/*" class="hidden" onchange="showPostFilePreview()">
+                    <span id="post-file-name" class="file-tag"></span>
+                    <button onclick="createPost()">Đăng bài</button>
+                </div>
+            </div>
+            <div id="feed-list"></div>
+        </div>
+
+        <div id="game-section" class="hidden" style="flex:1; overflow-y:auto; padding:15px; background:#f0f2f5;">
+            <div class="post-card" style="text-align:center;">
+                <h3 style="margin:0 0 5px;">🐧 Đấu Trường Trí Tuệ Chim Cánh Cụt</h3>
+                <div>Điểm VIP của bạn: <strong id="my-game-points" style="color:#0084ff; font-size:18px;">0</strong> điểm</div>
+                <div style="font-size:12px; color:#888; margin-top:4px;">20đ: ⭐ VIP Bạc | 50đ: 💎 VIP Vàng | 100đ: 👑 VIP Kim Cương</div>
+                <div style="display:flex; gap:8px; justify-content:center; margin-top:12px;">
+                    <button onclick="startGame('riddle')">🧩 Đố Vui (+5đ)</button>
+                    <button class="btn-warning" onclick="startGame('math')">🧠 Hack Não (+10đ)</button>
+                </div>
+            </div>
+            <div id="game-play-box" class="post-card hidden">
+                <div id="game-category" style="font-size:12px; font-weight:bold; color:#0084ff; margin-bottom:6px;"></div>
+                <div id="game-question" style="font-size:16px; font-weight:bold; margin-bottom:12px;"></div>
+                <div id="game-options" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+            <div class="post-card"><h4 style="margin:0 0 10px;">🏆 Bảng Xếp Hạng Cao Thủ VIP</h4><div id="leaderboard-list"></div></div>
+        </div>
+
+        <div id="profile-section" class="hidden">
+                        <div class="profile-card">
+                <div class="profile-avatar-box">
+                    <img id="edit-avatar-preview" src="https://flaticon.com">
+                    <label for="avatar-input" class="btn-secondary" style="padding:6px 12px; border-radius:6px; cursor:pointer;">📷 Đổi ảnh đại diện</label>
+                    <input type="file" id="avatar-input" accept="image/*" class="hidden" onchange="uploadAvatar()">
+                </div>
+                <label>Họ tên:</label><input type="text" id="edit-fullname">
+                <label>Giới tính:</label>
+                <select id="edit-gender"><option value="Nam">Nam</option><option value="Nữ">Nữ</option><option value="Khác">Khác</option></select>
+                <label>Số điện thoại:</label><input type="text" id="edit-phone">
+                <label>Ngày sinh:</label><input type="date" id="edit-birthday">
+                <label class="checkbox-row"><input type="checkbox" id="edit-hide-bday"> Ẩn ngày sinh với người khác</label>
+                <label>Tiểu sử:</label><textarea id="edit-bio" rows="2"></textarea>
+                <button onclick="saveProfile()" class="btn-full">💾 Lưu Thông Tin</button>
+
+                <hr style="margin: 20px 0; border: 0; border-top: 1px solid #ddd;">
+                <h4 style="margin: 0 0 8px; color: #333;">🔒 Đổi Mật Khẩu</h4>
+                <input type="password" id="old-pass" placeholder="Nhập mật khẩu hiện tại">
+                <input type="password" id="new-pass" placeholder="Nhập mật khẩu mới">
+                <input type="password" id="confirm-pass" placeholder="Nhập lại mật khẩu mới">
+                <button onclick="changeMyPassword()" class="btn-warning btn-full">🔑 Xác Nhận Đổi Mật Khẩu</button>
+            </div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="admin.js?v=4"></script>
+<script src="chat.js?v=4"></script>
+<script src="feed.js?v=4"></script>
+<script src="game.js?v=4"></script>
+<script src="auth.js?v=4"></script>
+</body>
+</html>

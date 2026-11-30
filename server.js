@@ -1,12 +1,12 @@
 const express = require('express');
 const http = require('http');
 const { Server } = require('socket.io');
-const sqlite3 = require('sqlite3').verbose();
 const multer = require('multer');
 const bcrypt = require('bcryptjs');
 const session = require('express-session');
 const path = require('path');
 const fs = require('fs');
+const { connectDB, User, Message, Post, DEFAULT_AVATAR } = require('./db');
 
 const app = express();
 const server = http.createServer(app);
@@ -28,70 +28,47 @@ const sessionMiddleware = session({ secret: 'bi-mat-admin-999', resave: false, s
 app.use(sessionMiddleware);
 io.engine.use(sessionMiddleware);
 
-const DEFAULT_AVATAR = 'https://flaticon.com';
-const db = new sqlite3.Database('./social_v5.db');
-
-const db = new sqlite3.Database('./chimcanhcut.db');
-
-db.serialize(async () => {
-    db.run(`CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, password TEXT, role TEXT DEFAULT 'user', avatar TEXT DEFAULT '${DEFAULT_AVATAR}', fullname TEXT DEFAULT '', gender TEXT DEFAULT 'Khác', phone TEXT DEFAULT '', birthday TEXT DEFAULT '', hide_birthday INTEGER DEFAULT 0, bio TEXT DEFAULT '', game_points INTEGER DEFAULT 0, is_banned INTEGER DEFAULT 0, ban_reason TEXT DEFAULT '', ban_until INTEGER DEFAULT 0)`);
-    db.run(`CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT, receiver TEXT DEFAULT 'ALL', content TEXT, image_url TEXT, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)`);
-    db.run(`CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, content TEXT, image_url TEXT, shared_from TEXT DEFAULT NULL, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)`);
-    db.run(`CREATE TABLE IF NOT EXISTS post_likes (post_id INTEGER, username TEXT, PRIMARY KEY (post_id, username))`);
-    db.run(`CREATE TABLE IF NOT EXISTS post_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER, username TEXT, content TEXT, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)`);
-
-    // Tự động tạo sẵn tài khoản Admin cố định (admin / 123456)
-    const defaultAdminPass = await bcrypt.hash('123456', 10);
-    db.run(`INSERT OR IGNORE INTO users (username, password, role, avatar, fullname) VALUES (?, ?, 'admin', ?, 'Admin Tối Thượng')`,
-        ['admin', defaultAdminPass, DEFAULT_AVATAR]);
-});
-    db.run(`CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT UNIQUE, password TEXT, role TEXT DEFAULT 'user', avatar TEXT DEFAULT '${DEFAULT_AVATAR}', fullname TEXT DEFAULT '', gender TEXT DEFAULT 'Khác', phone TEXT DEFAULT '', birthday TEXT DEFAULT '', hide_birthday INTEGER DEFAULT 0, bio TEXT DEFAULT '', is_banned INTEGER DEFAULT 0, ban_reason TEXT DEFAULT '', ban_until INTEGER DEFAULT 0)`);
-    db.run(`CREATE TABLE IF NOT EXISTS messages (id INTEGER PRIMARY KEY AUTOINCREMENT, sender TEXT, receiver TEXT DEFAULT 'ALL', content TEXT, image_url TEXT, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)`);
-    db.run(`CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY AUTOINCREMENT, username TEXT, content TEXT, image_url TEXT, shared_from TEXT DEFAULT NULL, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)`);
-    db.run(`CREATE TABLE IF NOT EXISTS post_likes (post_id INTEGER, username TEXT, PRIMARY KEY (post_id, username))`);
-    db.run(`CREATE TABLE IF NOT EXISTS post_comments (id INTEGER PRIMARY KEY AUTOINCREMENT, post_id INTEGER, username TEXT, content TEXT, timestamp DATETIME DEFAULT CURRENT_TIMESTAMP)`);
-});
+connectDB().catch(err => console.error('Lỗi MongoDB:', err));
 
 app.post('/api/register', async (req, res) => {
-    const { username, password, fullname, gender, phone, birthday, hide_birthday } = req.body;
-    const hashed = await bcrypt.hash(password, 10);
-    const role = username.toLowerCase() === 'admin' ? 'admin' : 'user';
-    db.run(`INSERT INTO users (username, password, role, avatar, fullname, gender, phone, birthday, hide_birthday) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-        [username, hashed, role, DEFAULT_AVATAR, fullname || username, gender || 'Khác', phone || '', birthday || '', hide_birthday ? 1 : 0], function(err) {
-            if (err) return res.status(400).json({ error: 'Tên tài khoản đã tồn tại!' });
-            res.json({ success: true });
+    try {
+        const { username, password, fullname, gender, phone, birthday, hide_birthday } = req.body;
+        const hashed = await bcrypt.hash(password, 10);
+        await User.create({
+            username, password: hashed,
+            role: username.toLowerCase() === 'admin' ? 'admin' : 'user',
+            fullname: fullname || username, gender: gender || 'Khác',
+            phone: phone || '', birthday: birthday || '', hide_birthday: !!hide_birthday
         });
+        res.json({ success: true });
+    } catch (e) { res.status(400).json({ error: 'Tên tài khoản đã tồn tại!' }); }
 });
 
-app.post('/api/login', (req, res) => {
+app.post('/api/login', async (req, res) => {
     const { username, password } = req.body;
-    db.get(`SELECT * FROM users WHERE username = ?`, [username], async (err, user) => {
-        if (!user || !(await bcrypt.compare(password, user.password))) return res.status(400).json({ error: 'Sai tài khoản hoặc mật khẩu!' });
-        
-        if (user.is_banned) {
-            if (user.ban_until > 0 && Date.now() > user.ban_until) {
-                db.run(`UPDATE users SET is_banned = 0, ban_reason = '', ban_until = 0 WHERE id = ?`, [user.id]);
-            } else {
-                const timeText = user.ban_until > 0 ? `đến ${new Date(user.ban_until).toLocaleString('vi-VN')}` : 'Vĩnh viễn';
-                return res.status(403).json({ error: `🚫 TÀI KHOẢN BỊ KHÓA!\n• Lý do: ${user.ban_reason || 'Vi phạm quy định'}\n• Thời hạn: ${timeText}` });
-            }
+    const user = await User.findOne({ username });
+    if (!user || !(await bcrypt.compare(password, user.password))) return res.status(400).json({ error: 'Sai tài khoản hoặc mật khẩu!' });
+    if (user.is_banned) {
+        if (user.ban_until > 0 && Date.now() > user.ban_until) {
+            user.is_banned = false; user.ban_reason = ''; user.ban_until = 0; await user.save();
+        } else {
+            const t = user.ban_until > 0 ? `đến ${new Date(user.ban_until).toLocaleString('vi-VN')}` : 'Vĩnh viễn';
+            return res.status(403).json({ error: `🚫 TÀI KHOẢN BỊ KHÓA!\n• Lý do: ${user.ban_reason || 'Vi phạm'}\n• Thời hạn: ${t}` });
         }
-        req.session.user = { id: user.id, username: user.username, role: user.role, avatar: user.avatar };
-        res.json({ success: true, user: req.session.user });
-    });
+    }
+    req.session.user = { id: user._id.toString(), username: user.username, role: user.role, avatar: user.avatar };
+    res.json({ success: true, user: req.session.user });
 });
-
 app.post('/api/logout', (req, res) => { req.session.destroy(); res.json({ success: true }); });
 
-app.get('/api/init', (req, res) => {
+app.get('/api/init', async (req, res) => {
     if (!req.session.user) return res.status(401).json({ error: 'Chưa đăng nhập' });
-    db.all(`SELECT username, role, avatar, fullname FROM users WHERE is_banned = 0`, [], (err, users) => {
-        db.get(`SELECT id, username, role, avatar, fullname, gender, phone, birthday, hide_birthday, bio, is_banned FROM users WHERE username = ?`, [req.session.user.username], (err, me) => {
-            if (!me || me.is_banned) { req.session.destroy(); return res.status(403).json({ error: 'Tài khoản bị khóa hoặc đã xóa' }); }
-            req.session.user = me;
-            res.json({ user: req.session.user, users });
-        });
-    });
+    const me = await User.findOne({ username: req.session.user.username }).lean();
+    if (!me || me.is_banned) { req.session.destroy(); return res.status(403).json({ error: 'Tài khoản bị khóa' }); }
+    const users = await User.find({ is_banned: false }, 'username role avatar fullname').lean();
+    me.id = me._id.toString();
+    req.session.user = me;
+    res.json({ user: me, users });
 });
 
 app.post('/api/upload', upload.single('image'), (req, res) => {
@@ -99,16 +76,15 @@ app.post('/api/upload', upload.single('image'), (req, res) => {
     res.json({ imageUrl: `/uploads/${req.file.filename}` });
 });
 
-app.post('/api/avatar', upload.single('avatar'), (req, res) => {
+app.post('/api/avatar', upload.single('avatar'), async (req, res) => {
     if (!req.session.user || !req.file) return res.status(400).json({ error: 'Lỗi tải avatar' });
     const avatarUrl = `/uploads/${req.file.filename}`;
-    db.run(`UPDATE users SET avatar = ? WHERE id = ?`, [avatarUrl, req.session.user.id], () => {
-        req.session.user.avatar = avatarUrl;
-        res.json({ success: true, avatar: avatarUrl });
-    });
+    await User.updateOne({ username: req.session.user.username }, { avatar: avatarUrl });
+    req.session.user.avatar = avatarUrl;
+    res.json({ success: true, avatar: avatarUrl });
 });
 
-require('./routes_social')(app, db, io, bcrypt, fs, path);
+require('./routes_social')(app, { User, Message, Post, DEFAULT_AVATAR }, io, bcrypt, fs, path);
 
 const userSockets = new Map();
 app.set('userSockets', userSockets);
@@ -118,24 +94,17 @@ io.on('connection', (socket) => {
     if (!user) return;
     userSockets.set(user.username, socket.id);
 
-    socket.on('send_message', (data) => {
+    socket.on('send_message', async (data) => {
         const receiver = data.receiver || 'ALL';
-        db.get(`SELECT avatar, role FROM users WHERE username = ?`, [user.username], (err, row) => {
-            const avatar = row ? row.avatar : DEFAULT_AVATAR;
-            const role = row ? row.role : 'user';
-            db.run(`INSERT INTO messages (sender, receiver, content, image_url) VALUES (?, ?, ?, ?)`,
-                [user.username, receiver, data.content, data.imageUrl || null], function(err) {
-                    if (!err) {
-                        const msgObj = { id: this.lastID, sender: user.username, role, avatar, receiver, content: data.content, image_url: data.imageUrl || null };
-                        if (receiver === 'ALL') io.emit('new_message', msgObj);
-                        else {
-                            socket.emit('new_message', msgObj);
-                            const targetId = userSockets.get(receiver);
-                            if (targetId) io.to(targetId).emit('new_message', msgObj);
-                        }
-                    }
-                });
-        });
+        const u = await User.findOne({ username: user.username });
+        const msg = await Message.create({ sender: user.username, receiver, content: data.content, image_url: data.imageUrl || null });
+        const msgObj = { id: msg._id.toString(), sender: user.username, role: u?.role || 'user', avatar: u?.avatar || DEFAULT_AVATAR, receiver, content: data.content, image_url: data.imageUrl || null };
+        if (receiver === 'ALL') io.emit('new_message', msgObj);
+        else {
+            socket.emit('new_message', msgObj);
+            const targetId = userSockets.get(receiver);
+            if (targetId) io.to(targetId).emit('new_message', msgObj);
+        }
     });
     socket.on('disconnect', () => userSockets.delete(user.username));
 });

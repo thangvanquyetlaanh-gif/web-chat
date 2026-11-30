@@ -115,16 +115,17 @@ async function changeMyPassword() {
 
 async function uploadAvatar() {
     const fileInput = document.getElementById('avatar-input');
-    if (!fileInput.files || !fileInput.files) return;
+    const file = fileInput.files.item(0);
+    if (!file) return;
     const formData = new FormData();
-    formData.append('avatar', fileInput.files);
+    formData.append('avatar', file);
     const res = await fetch('/api/avatar', { method: 'POST', body: formData });
     const data = await res.json();
     if (data.success) {
         currentUser.avatar = data.avatar;
         document.getElementById('my-avatar').src = data.avatar;
         document.getElementById('edit-avatar-preview').src = data.avatar;
-        alert('Đã đổi ảnh đại diện!');
+        alert('✅ Đã đổi ảnh đại diện thành công!');
     } else alert(data.error || 'Lỗi tải ảnh');
     fileInput.value = '';
 }

@@ -95,46 +95,28 @@
         </div>
 
         <div id="profile-section" class="hidden">
-            <div class="profile-card">
+                        <div class="profile-card">
                 <div class="profile-avatar-box">
-                    <img id="edit-avatar-preview" src="">
+                    <img id="edit-avatar-preview" src="https://flaticon.com">
                     <label for="avatar-input" class="btn-secondary" style="padding:6px 12px; border-radius:6px; cursor:pointer;">📷 Đổi ảnh đại diện</label>
                     <input type="file" id="avatar-input" accept="image/*" class="hidden" onchange="uploadAvatar()">
                 </div>
                 <label>Họ tên:</label><input type="text" id="edit-fullname">
-                <label>Giới tính:</label><select id="edit-gender"><option value="Nam">Nam</option><option value="Nữ">Nữ</option><option value="Khác">Khác</option></select>
+                <label>Giới tính:</label>
+                <select id="edit-gender"><option value="Nam">Nam</option><option value="Nữ">Nữ</option><option value="Khác">Khác</option></select>
                 <label>Số điện thoại:</label><input type="text" id="edit-phone">
                 <label>Ngày sinh:</label><input type="date" id="edit-birthday">
                 <label class="checkbox-row"><input type="checkbox" id="edit-hide-bday"> Ẩn ngày sinh với người khác</label>
                 <label>Tiểu sử:</label><textarea id="edit-bio" rows="2"></textarea>
                 <button onclick="saveProfile()" class="btn-full">💾 Lưu Thông Tin</button>
-                <hr style="margin: 20px 0; border: 0; border-top: 1px solid #eee;">
-                <h4 style="margin: 0 0 8px;">🔒 Đổi Mật Khẩu Tài Khoản</h4>
-                <input type="password" id="old-pass" placeholder="Mật khẩu hiện tại">
-                <input type="password" id="new-pass" placeholder="Mật khẩu mới">
-                <button onclick="changeMyPassword()" class="btn-warning btn-full">🔑 Cập Nhật Mật Khẩu</button>
 
+                <hr style="margin: 20px 0; border: 0; border-top: 1px solid #ddd;">
+                <h4 style="margin: 0 0 8px; color: #333;">🔒 Đổi Mật Khẩu</h4>
+                <input type="password" id="old-pass" placeholder="Nhập mật khẩu hiện tại">
+                <input type="password" id="new-pass" placeholder="Nhập mật khẩu mới">
+                <input type="password" id="confirm-pass" placeholder="Nhập lại mật khẩu mới">
+                <button onclick="changeMyPassword()" class="btn-warning btn-full">🔑 Xác Nhận Đổi Mật Khẩu</button>
             </div>
-        </div>
-    </div>
-</div>
-
-<div id="user-modal" class="modal hidden" onclick="if(event.target===this) closeUserModal()">
-    <div class="modal-content">
-        <span class="modal-close" onclick="closeUserModal()">✕</span>
-        <img id="modal-avatar" src="" onclick="window.open(this.src)">
-        <h3 id="modal-fullname" style="margin:8px 0 2px;"></h3>
-        <div id="modal-badge" class="badge-pill"></div>
-        <div id="modal-username" style="color:#666; font-size:13px; margin:6px 0 12px;"></div>
-        <div class="modal-info-list">
-            <div>⚧️ <strong>Giới tính:</strong> <span id="modal-gender"></span></div>
-            <div>📞 <strong>SĐT:</strong> <span id="modal-phone"></span></div>
-            <div>🎂 <strong>Ngày sinh:</strong> <span id="modal-birthday"></span></div>
-            <div>📝 <strong>Giới thiệu:</strong> <span id="modal-bio"></span></div>
-        </div>
-        <button id="modal-chat-btn" class="btn-full" style="margin-top:15px;">💬 Nhắn tin riêng</button>
-    </div>
-</div>
 
 <script src="/socket.io/socket.io.js"></script>
 <script src="admin.js?v=3"></script>

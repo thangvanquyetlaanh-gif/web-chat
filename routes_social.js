@@ -97,7 +97,18 @@ module.exports = function(app, db, io, bcrypt, fs, path) {
             });
         });
     });
-
+    app.post('/api/change-password', async (req, res) => {
+        if (!req.session.user) return res.status(401).json({ error: 'Chưa đăng nhập' });
+        const { oldPassword, newPassword } = req.body;
+        if (!oldPassword || !newPassword) return res.status(400).json({ error: 'Nhập đủ mật khẩu cũ và mới!' });
+        const u = await User.findOne({ username: req.session.user.username });
+        if (!u || !(await bcrypt.compare(oldPassword, u.password))) {
+            return res.status(400).json({ error: 'Mật khẩu hiện tại không đúng!' });
+        }
+        u.password = await bcrypt.hash(newPassword, 10);
+        await u.save();
+        res.json({ success: true });
+    });
     const isAdmin = (req, res, next) => (req.session.user && req.session.user.role === 'admin') ? next() : res.status(403).json({ error: 'Cấm' });
     app.get('/api/admin/users', isAdmin, (req, res) => db.all(`SELECT id, username, fullname, gender, phone, birthday, hide_birthday, role, COALESCE(game_points, 0) as game_points, is_banned, ban_reason, ban_until FROM users`, [], (e, u) => res.json(u)));
     app.post('/api/admin/ban', isAdmin, (req, res) => {

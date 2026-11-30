@@ -153,3 +153,27 @@ async function changeMyPassword() {
     document.getElementById('old-pass').value = '';
     document.getElementById('new-pass').value = '';
 }
+const PENGUIN_AVATAR = 'https://flaticon.com';
+
+async function changeMyPassword() {
+    const oldPassword = document.getElementById('old-pass').value.trim();
+    const newPassword = document.getElementById('new-pass').value.trim();
+    const confirmPassword = document.getElementById('confirm-pass').value.trim();
+
+    if (!oldPassword || !newPassword) return alert('Vui lòng nhập đầy đủ mật khẩu cũ và mới!');
+    if (newPassword !== confirmPassword) return alert('Mật khẩu mới nhập lại không khớp!');
+    if (newPassword.length < 4) return alert('Mật khẩu mới phải có ít nhất 4 ký tự!');
+
+    const res = await fetch('/api/change-password', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ oldPassword, newPassword })
+    });
+    const data = await res.json();
+    if (data.error) return alert(data.error);
+
+    alert('✅ Đổi mật khẩu thành công!');
+    document.getElementById('old-pass').value = '';
+    document.getElementById('new-pass').value = '';
+    document.getElementById('confirm-pass').value = '';
+}

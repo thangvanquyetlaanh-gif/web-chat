@@ -1,17 +1,18 @@
 function showPostFilePreview() {
-    const fileInput = document.getElementById('post-image-input');
-    if (fileInput.files && fileInput.files) document.getElementById('post-file-name').innerText = '📎 ' + fileInput.files.name;
+    const file = document.getElementById('post-image-input').files.item(0);
+    if (file) document.getElementById('post-file-name').innerText = '📎 ' + file.name;
 }
 
 async function createPost() {
     const contentInput = document.getElementById('post-content');
     const fileInput = document.getElementById('post-image-input');
+    const file = fileInput.files.item(0);
     const content = contentInput.value.trim();
     let imageUrl = null;
 
-    if (fileInput.files && fileInput.files) {
+    if (file) {
         const formData = new FormData();
-        formData.append('image', fileInput.files);
+        formData.append('image', file);
         const res = await fetch('/api/upload', { method: 'POST', body: formData });
         const data = await res.json();
         if (data.error) return alert(data.error);
@@ -23,6 +24,7 @@ async function createPost() {
     await fetch('/api/posts', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content, imageUrl }) });
     contentInput.value = '';
 }
+
 
 async function toggleLike(postId) { await fetch(`/api/posts/${postId}/like`, { method: 'POST' }); }
 

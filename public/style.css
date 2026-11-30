@@ -79,3 +79,7 @@ header { background: #0084ff; color: white; padding: 10px 15px; display: flex; j
 .table-wrapper { overflow-x: auto; }
 table { width: 100%; border-collapse: collapse; margin-top: 10px; background: white; font-size: 13px; }
 th, td { border: 1px solid #ddd; padding: 8px; text-align: left; white-space: nowrap; }
+.brand-header { margin-bottom: 15px; }
+.penguin-logo { font-size: 64px; line-height: 1; margin-bottom: 8px; }
+.brand-title { margin: 0; font-size: 24px; color: #0084ff; font-weight: 800; }
+.brand-sub { margin: 4px 0 0; font-size: 13px; color: #65676b; }

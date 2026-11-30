@@ -3,26 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Mạng Xã Hội & Chat Pro</title>
-    <link rel="stylesheet" href="style.css">
-    <link rel="manifest" href="manifest.json">
-    <meta name="apple-mobile-web-app-capable" content="yes">
-    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <link rel="apple-touch-icon" href="https://flaticon.com">
+    <title>Chim Cánh Cụt Online</title>
+    <link rel="stylesheet" href="style.css?v=3">
 </head>
 <body>
 <div class="container">
     <div id="auth-box">
-        <h2 id="auth-title">Đăng Nhập Hệ Thống</h2>
-        <input type="text" id="username" placeholder="Tên đăng nhập (Nhập 'admin' để quản trị)">
+        <div class="brand-header">
+            <div class="penguin-logo">🐧</div>
+            <h1 class="brand-title">Chim Cánh Cụt Online</h1>
+            <p class="brand-sub">Kết nối bạn bè • Giải trí • Đua top VIP</p>
+        </div>
+        <h3 id="auth-title" style="margin: 10px 0;">Đăng Nhập</h3>
+        <input type="text" id="username" placeholder="Tên đăng nhập">
         <input type="password" id="password" placeholder="Mật khẩu">
         <div id="register-extra" class="hidden">
             <input type="text" id="reg-fullname" placeholder="Họ và tên hiển thị">
-            <select id="reg-gender">
-                <option value="Nam">Giới tính: Nam</option>
-                <option value="Nữ">Giới tính: Nữ</option>
-                <option value="Khác">Giới tính: Khác</option>
-            </select>
+            <select id="reg-gender"><option value="Nam">Giới tính: Nam</option><option value="Nữ">Giới tính: Nữ</option><option value="Khác">Giới tính: Khác</option></select>
             <input type="text" id="reg-phone" placeholder="Số điện thoại">
             <input type="date" id="reg-birthday">
             <label class="checkbox-row"><input type="checkbox" id="reg-hide-bday"> Ẩn ngày sinh với người khác</label>
@@ -44,24 +41,16 @@
         </header>
 
         <div id="admin-panel" class="hidden">
-            <div class="admin-header">
-                <h4>👑 Bảng Quyền Lực Admin Tối Thượng</h4>
-                <button class="btn-danger" onclick="clearAllImages()">🗑️ Xóa sạch kho ảnh</button>
-            </div>
-            <div class="table-wrapper">
-                <table>
-                    <thead><tr><th>ID</th><th>Tài khoản</th><th>Họ tên</th><th>Giới tính</th><th>SĐT</th><th>Ngày sinh</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
-                    <tbody id="user-list"></tbody>
-                </table>
-            </div>
+            <div class="admin-header"><h4>👑 Bảng Quyền Lực Admin Tối Thượng</h4><button class="btn-danger" onclick="clearAllImages()">🗑️ Xóa sạch kho ảnh</button></div>
+            <div class="table-wrapper"><table><thead><tr><th>ID</th><th>Tài khoản</th><th>Họ tên</th><th>Giới tính</th><th>SĐT</th><th>Ngày sinh</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="user-list"></tbody></table></div>
         </div>
 
         <div class="nav-tabs">
-            <button id="tab-chat-btn" class="tab-btn active" onclick="switchTab('chat')">💬 Nhắn Tin</button>
+            <button id="tab-chat-btn" class="tab-btn active" onclick="switchTab('chat')">💬 Chat</button>
             <button id="tab-feed-btn" class="tab-btn" onclick="switchTab('feed')">📰 Bảng Tin</button>
+            <button id="tab-game-btn" class="tab-btn" onclick="switchTab('game')">🎮 Trò Chơi</button>
             <button id="tab-profile-btn" class="tab-btn" onclick="switchTab('profile')">👤 Cá Nhân</button>
         </div>
-
         <div id="chat-section">
             <div id="room-bar"></div>
             <div id="chat-box"></div>
@@ -87,6 +76,24 @@
             <div id="feed-list"></div>
         </div>
 
+        <div id="game-section" class="hidden" style="flex:1; overflow-y:auto; padding:15px; background:#f0f2f5;">
+            <div class="post-card" style="text-align:center;">
+                <h3 style="margin:0 0 5px;">🐧 Đấu Trường Trí Tuệ Chim Cánh Cụt</h3>
+                <div>Điểm VIP của bạn: <strong id="my-game-points" style="color:#0084ff; font-size:18px;">0</strong> điểm</div>
+                <div style="font-size:12px; color:#888; margin-top:4px;">20đ: ⭐ VIP Bạc | 50đ: 💎 VIP Vàng | 100đ: 👑 VIP Kim Cương</div>
+                <div style="display:flex; gap:8px; justify-content:center; margin-top:12px;">
+                    <button onclick="startGame('riddle')">🧩 Đố Vui (+5đ)</button>
+                    <button class="btn-warning" onclick="startGame('math')">🧠 Hack Não (+10đ)</button>
+                </div>
+            </div>
+            <div id="game-play-box" class="post-card hidden">
+                <div id="game-category" style="font-size:12px; font-weight:bold; color:#0084ff; margin-bottom:6px;"></div>
+                <div id="game-question" style="font-size:16px; font-weight:bold; margin-bottom:12px;"></div>
+                <div id="game-options" style="display:flex; flex-direction:column; gap:8px;"></div>
+            </div>
+            <div class="post-card"><h4 style="margin:0 0 10px;">🏆 Bảng Xếp Hạng Cao Thủ VIP</h4><div id="leaderboard-list"></div></div>
+        </div>
+
         <div id="profile-section" class="hidden">
             <div class="profile-card">
                 <div class="profile-avatar-box">
@@ -95,8 +102,7 @@
                     <input type="file" id="avatar-input" accept="image/*" class="hidden" onchange="uploadAvatar()">
                 </div>
                 <label>Họ tên:</label><input type="text" id="edit-fullname">
-                <label>Giới tính:</label>
-                <select id="edit-gender"><option value="Nam">Nam</option><option value="Nữ">Nữ</option><option value="Khác">Khác</option></select>
+                <label>Giới tính:</label><select id="edit-gender"><option value="Nam">Nam</option><option value="Nữ">Nữ</option><option value="Khác">Khác</option></select>
                 <label>Số điện thoại:</label><input type="text" id="edit-phone">
                 <label>Ngày sinh:</label><input type="date" id="edit-birthday">
                 <label class="checkbox-row"><input type="checkbox" id="edit-hide-bday"> Ẩn ngày sinh với người khác</label>
@@ -125,14 +131,10 @@
 </div>
 
 <script src="/socket.io/socket.io.js"></script>
-<script src="admin.js"></script>
-<script src="chat.js"></script>
-<script src="feed.js"></script>
-<script src="auth.js"></script>
+<script src="admin.js?v=3"></script>
+<script src="chat.js?v=3"></script>
+<script src="feed.js?v=3"></script>
+<script src="game.js?v=3"></script>
+<script src="auth.js?v=3"></script>
 </body>
-<script>
-    if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js');
-    }
-</script>
 </html>

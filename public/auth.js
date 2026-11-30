@@ -81,13 +81,13 @@ async function initApp() {
 }
 
 function switchTab(tab) {
-    ['chat', 'feed', 'profile'].forEach(t => {
+    ['chat', 'feed', 'game', 'profile'].forEach(t => {
         document.getElementById(`tab-${t}-btn`).classList.toggle('active', t === tab);
         document.getElementById(`${t}-section`).classList.toggle('hidden', t !== tab);
     });
     if (tab === 'feed') loadPosts();
+    if (tab === 'game') loadLeaderboard();
 }
-
 async function saveProfile() {
     const fullname = document.getElementById('edit-fullname').value.trim();
     const gender = document.getElementById('edit-gender').value;
